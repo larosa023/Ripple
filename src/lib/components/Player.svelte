@@ -679,6 +679,27 @@
     pinned = want;
     void import('@tauri-apps/api/window').then(({ getCurrentWindow }) => getCurrentWindow().setAlwaysOnTop(want)).catch(() => {});
   });
+  // While the full player is open the window can shrink to a small floating video (320×180);
+  // the rest of the app needs 900×560, so leaving the player grows it back if it's smaller.
+  let small = false;
+  $effect(() => {
+    const want = isTauri && playback.active && !playback.mini;
+    if (want === small) return;
+    small = want;
+    void (async () => {
+      try {
+        const { getCurrentWindow, LogicalSize } = await import('@tauri-apps/api/window');
+        const w = getCurrentWindow();
+        if (want) return await w.setMinSize(new LogicalSize(320, 180));
+        await w.setMinSize(new LogicalSize(900, 560));
+        const scale = await w.scaleFactor();
+        const size = (await w.innerSize()).toLogical(scale);
+        if (size.width < 900 || size.height < 560) await w.setSize(new LogicalSize(Math.max(900, size.width), Math.max(560, size.height)));
+      } catch {
+        /* window API unavailable */
+      }
+    })();
+  });
   function toggleOnTop() {
     settings.onTop = !settings.onTop;
     toast(settings.onTop ? 'Always on top: on' : 'Always on top: off', 'info', 1400);
@@ -788,7 +809,7 @@
       </div>
       {#if isTauri}<button class="ctl" class:on={settings.onTop} onclick={toggleOnTop} aria-pressed={settings.onTop} title={settings.onTop ? 'Always on top: on (T)' : 'Keep on top of other apps (T)'}><Icon name="pin" size={19} fill={settings.onTop} /></button>{/if}
       {#if settings.miniPlayer}<button class="ctl" onclick={() => setMini(true)} title="Mini player (keep watching while you browse)"><Icon name="pip" size={20} /></button>{/if}
-      <button class="ctl" onclick={openExternally} title="Open in external player"><Icon name="external" size={19} /></button>
+      <button class="ctl ext" onclick={openExternally} title="Open in external player"><Icon name="external" size={19} /></button>
       {#if customChrome}<div class="wc"><WindowControls /></div>{/if}
     </header>
 
@@ -1041,7 +1062,7 @@
         {#if live}
           <button class="ctl" class:on={menu === 'channels'} onclick={() => (menu = menu === 'channels' ? '' : 'channels')} title="Channels (G)"><Icon name="list" size={20} /></button>
         {:else}
-        <div class="menu-wrap">
+        <div class="menu-wrap spd">
           <button class="ctl" class:on={menu === 'speed'} onclick={() => toggleMenu('speed')} title="Playback speed ([ / ])" aria-expanded={menu === 'speed'}>
             <Icon name="gauge" size={20} />{#if playback.speed !== 1}<b class="badge">{+playback.speed.toFixed(2)}×</b>{/if}
           </button>
@@ -1499,6 +1520,26 @@
   .skipn span { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 1px; font: 800 8.5px var(--font); pointer-events: none; }
   .ends { margin-left: 10px; font-size: 12.5px; color: rgb(255 255 255 / 0.55); white-space: nowrap; }
   @media (max-width: 760px) { .ends { display: none; } }
+  .time { white-space: nowrap; }
+  /* Small window (e.g. a little always-on-top video in a corner): keep only the essentials. */
+  @media (max-width: 640px) {
+    .skipn, .vol input, .ext { display: none; }
+    .bottom { padding: 30px 10px 8px; }
+    .top { padding: 6px 0 24px 6px; gap: 4px; }
+    .controls { gap: 0; }
+    .ctl { width: 34px; height: 34px; }
+    .ctl.big { width: 38px; height: 38px; }
+    .time { margin-left: 2px; padding: 4px; font-size: 12.5px; }
+    .pausecard { display: none; }
+  }
+  @media (max-width: 460px), (max-height: 300px) {
+    .spd, .eps-btn, .ttl .ep, .nextwrap { display: none; }
+    .ttl .name { font-size: 13.5px; }
+  }
+  @media (max-height: 240px) {
+    .top .ttl { visibility: hidden; }
+    .bottom { padding-top: 14px; }
+  }
 
   /* Skip intro / recap */
   .skip {
