@@ -325,6 +325,9 @@
             <SettingRow title="Mini player" description="Adds a button to the player that shrinks the video into a corner so you can keep browsing.">
               <Switch bind:checked={settings.miniPlayer} label="Mini player" />
             </SettingRow>
+            <SettingRow title="Always on top while watching" description="Keeps Ripple above your other apps while a video is playing, so you can watch while you work. Toggle it in the player with the pin button or T.">
+              <Switch bind:checked={settings.onTop} label="Always on top while watching" />
+            </SettingRow>
           </div>
 
           <div class="group">

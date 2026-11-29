@@ -649,6 +649,9 @@
     } else if (k === 'i' || k === 'I') {
       handled();
       stats = !stats;
+    } else if ((k === 't' || k === 'T') && isTauri) {
+      handled();
+      toggleOnTop();
     } else if (k === 'Escape') {
       handled();
       if (help) help = false;
@@ -666,6 +669,19 @@
       handled();
       seekTo((Number(k) / 10) * playback.duration);
     }
+  }
+
+  // Always on top: the window stays above other apps while something's playing (and drops back when you close the player).
+  let pinned = false;
+  $effect(() => {
+    const want = isTauri && playback.active && settings.onTop;
+    if (want === pinned) return;
+    pinned = want;
+    void import('@tauri-apps/api/window').then(({ getCurrentWindow }) => getCurrentWindow().setAlwaysOnTop(want)).catch(() => {});
+  });
+  function toggleOnTop() {
+    settings.onTop = !settings.onTop;
+    toast(settings.onTop ? 'Always on top: on' : 'Always on top: off', 'info', 1400);
   }
 
   async function openExternally() {
@@ -753,7 +769,7 @@
             ['↑ / ↓' + (settings.wheelAction === 'volume' ? ' or scroll' : ''), 'Volume'], ...(settings.wheelAction === 'seek' ? [['Scroll', `Back / forward ${settings.arrowStep}s`]] : []),
             ['M', 'Mute'], ['F / F11' + (settings.dblClick === 'fullscreen' ? ' or double-click' : ''), 'Fullscreen'], ['C', 'Next subtitle track'], ['Z / X', 'Subtitles earlier / later'],
             ['Shift + Z / X', 'Audio earlier / later'], ['[ / ]', 'Slower / faster'], ['0–9', 'Jump to 0–90%'], ['S', 'Skip intro / recap'],
-            ['Shift + N', 'Next episode'], ['E', 'Episodes'], ['A', 'Fit / fill / stretch'], ['P', 'Screenshot'], ['I', 'Stats for nerds'],
+            ['Shift + N', 'Next episode'], ['E', 'Episodes'], ['A', 'Fit / fill / stretch'], ['P', 'Screenshot'], ['I', 'Stats for nerds'], ...(isTauri ? [['T', 'Always on top']] : []),
             ['Esc or mouse Back', 'Close player'], ['?', 'This list'],
           ] as [k, d] (k)}
             <dt>{k}</dt><dd>{d}</dd>
@@ -770,6 +786,7 @@
           <div class="ep"><span class="sechip">S{curVideo.season} · E{epNum(curVideo)}</span>{curVideo.title || curVideo.name || ''}</div>
         {:else if playback.subtitle}<div class="ep">{playback.subtitle}</div>{/if}
       </div>
+      {#if isTauri}<button class="ctl" class:on={settings.onTop} onclick={toggleOnTop} aria-pressed={settings.onTop} title={settings.onTop ? 'Always on top: on (T)' : 'Keep on top of other apps (T)'}><Icon name="pin" size={19} fill={settings.onTop} /></button>{/if}
       {#if settings.miniPlayer}<button class="ctl" onclick={() => setMini(true)} title="Mini player (keep watching while you browse)"><Icon name="pip" size={20} /></button>{/if}
       <button class="ctl" onclick={openExternally} title="Open in external player"><Icon name="external" size={19} /></button>
       {#if customChrome}<div class="wc"><WindowControls /></div>{/if}
@@ -1145,6 +1162,7 @@
                   <Icon name="download" size={17} /><span>{have ? (have.status === 'done' ? 'Downloaded' : 'Downloading…') : episodic ? 'Download this episode' : 'Download'}</span>
                 </button>
               {/if}
+              {#if isTauri}<button class="row" class:sel={settings.onTop} onclick={() => { menu = ''; toggleOnTop(); }}><Icon name="pin" size={17} /><span>Always on top</span><span class="key">T</span></button>{/if}
               <button class="row" class:sel={stats} onclick={() => { stats = !stats; menu = ''; }}><Icon name="info" size={17} /><span>Stats for nerds</span><span class="key">I</span></button>
               <button class="row" onclick={() => { help = true; menu = ''; }}><Icon name="keyboard" size={17} /><span>Keyboard shortcuts</span><span class="key">?</span></button>
               <button class="row" onclick={() => { menu = ''; openStudio('player'); }}><Icon name="sliders" size={17} /><span>Player settings…</span></button>

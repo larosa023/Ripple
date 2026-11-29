@@ -56,6 +56,8 @@ export interface Settings {
   rememberPerShow: boolean;
   /** Offer a corner mini player while you browse. */
   miniPlayer: boolean;
+  /** Keep Ripple above other windows while something is playing. */
+  onTop: boolean;
   /** Player clock shows time remaining instead of total length. */
   showRemaining: boolean;
   /** Seconds the skip buttons and J / L jump. */
@@ -147,6 +149,7 @@ export const DEFAULT_SETTINGS: Settings = {
   skipIntro: 'button',
   rememberPerShow: true,
   miniPlayer: true,
+  onTop: false,
   showRemaining: false,
   seekStep: 10,
   arrowStep: 5,
