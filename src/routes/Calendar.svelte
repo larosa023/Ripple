@@ -166,7 +166,8 @@
     e.preventDefault();
   }
 
-  const MAX_CHIPS = 3;
+  // Day squares have a fixed height (so the month doesn't jump as shows load): two chips, then "+N more".
+  const MAX_CHIPS = 2;
   const chipCode = (c: Chip) => {
     if (c.items.length === 1) return epCode(c.items[0].video);
     const a = c.items[0].video;
@@ -380,7 +381,8 @@
     padding: 9px 10px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-2);
     border-bottom: 1px solid var(--line);
   }
-  .days { grid-auto-rows: minmax(118px, auto); }
+  .days { grid-auto-rows: 146px; }
+  .cell { overflow: hidden; }
   .cell {
     position: relative; min-width: 0; padding: 6px 6px 8px; display: flex; flex-direction: column; gap: 5px; cursor: pointer;
     border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
@@ -407,7 +409,7 @@
   .ev:hover { border-color: color-mix(in srgb, var(--accent) 60%, transparent); transform: translateY(-1px); }
   .ev.is-out { background: color-mix(in srgb, var(--accent) 16%, var(--bg-3)); }
   .ev.is-seen { opacity: 0.62; }
-  .ev img, .noposter { width: 22px; height: 33px; flex-shrink: 0; border-radius: 4px; object-fit: cover; background: var(--bg-2); }
+  .ev img, .noposter { width: 20px; height: 30px; flex-shrink: 0; border-radius: 4px; object-fit: cover; background: var(--bg-2); }
   .ct { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
   .ct b { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ct small { font-size: 10.5px; font-weight: 700; color: var(--text-2); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -423,7 +425,7 @@
   .dayview { margin-top: 6px; }
 
   @media (max-width: 900px) {
-    .days { grid-auto-rows: minmax(84px, auto); }
+    .days { grid-auto-rows: 124px; }
     .ev img, .noposter { display: none; }
     .ev { padding: 3px 6px; }
     .ct small { display: none; }

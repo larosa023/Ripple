@@ -93,11 +93,11 @@ export async function startCaption(p: Prepared, startSeconds: number, title: str
   const info = { url: created.srt, lang: wantedLang(), source: CAPTION_SOURCE };
   for (const src of new Set([p, playback.source].filter(Boolean) as Prepared[]))
     if (!src.subInfo?.some((s) => s.url === info.url)) src.subInfo = [...(src.subInfo ?? []), info];
-  job.timer = setInterval(() => void tick(p, title), 2500);
-  void tick(p, title);
+  job.timer = setInterval(() => void tick(), 2500);
+  void tick();
 }
 
-async function tick(p: Prepared, title: string) {
+async function tick() {
   const j = job;
   if (!j || j.token !== token || !playback.active) return;
 

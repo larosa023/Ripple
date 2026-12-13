@@ -64,8 +64,12 @@ export function recordPlay(meta: MetaPreview, videoId: string, label: string, ma
   if (markWatched && !library.watched.includes(videoId)) library.watched.push(videoId);
 }
 
+// A Set view of the watched list: checking one episode is instant instead of scanning every id you've
+// ever watched (hundreds after an import), which pages like Calendar and the episode list do per row.
+const watchedSet = $derived(new Set(library.watched));
+
 export function isWatched(videoId: string): boolean {
-  return library.watched.includes(videoId);
+  return watchedSet.has(videoId);
 }
 
 export function toggleWatched(videoId: string) {

@@ -53,6 +53,15 @@ function resourceUrl(
 // ---------- Cache (TTL + in-flight de-duplication) ----------
 
 const cache = new Map<string, { at: number; ttl: number; value: Promise<unknown> }>();
+const CACHE_MAX = 600;
+/** Keeps the in-memory cache from growing for the whole session: drops expired answers, then the oldest. */
+function trimCache() {
+  if (cache.size <= CACHE_MAX) return;
+  const now = Date.now();
+  for (const [k, v] of cache) if (now - v.at >= v.ttl) cache.delete(k);
+  const extra = cache.size - Math.round(CACHE_MAX * 0.8);
+  if (extra > 0) [...cache.keys()].slice(0, extra).forEach((k) => cache.delete(k)); // Map keeps insertion order: oldest first
+}
 
 function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
@@ -62,6 +71,7 @@ function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<
     throw e;
   });
   cache.set(key, { at: Date.now(), ttl: ttlMs, value });
+  trimCache();
   return value;
 }
 
@@ -101,6 +111,7 @@ function persisted<T>(key: string, ttlMs: number, maxStaleMs: number, load: () =
       throw e;
     });
   cache.set(key, { at: Date.now(), ttl: ttlMs, value });
+  trimCache();
   return value;
 }
 

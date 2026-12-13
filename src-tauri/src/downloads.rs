@@ -348,7 +348,7 @@ async fn run_torrent(item: &Item, hash: &str, file_idx: Option<i64>, trackers: &
     let mut final_path = PathBuf::from(&item.path);
     let folder = final_path.parent().ok_or("Bad download folder")?.to_path_buf();
     // Torrent data goes in a hidden working folder next to the final file, then moves into place.
-    let work = folder.join(format!(".ripple-{}", &item.id));
+    let work = folder.join(format!(".ripple-{}", item.id));
     tokio::fs::create_dir_all(&work).await.map_err(|e| format!("Can't create the folder: {e}"))?;
     let session = torrent_session(&folder).await?;
     let magnet = crate::torrent::magnet_link(hash, trackers);

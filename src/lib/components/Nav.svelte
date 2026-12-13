@@ -109,6 +109,18 @@
   .icons .brand { margin-bottom: 14px; height: 40px; }
   .icons .item { width: 42px; height: 42px; justify-content: center; }
 
+  /* Short windows: the vertical bar goes icons-only (names stay as tooltips) so Customize and
+     Settings at the bottom never fall off the window; if it still doesn't fit, the list scrolls. */
+  .sidebar .items, .rail .items, .icons .items { min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  @media (max-height: 720px) {
+    .rail .item { height: 38px; padding: 0; gap: 0; justify-content: center; }
+    .rail .item span { display: none; }
+    .rail .brand, .icons .brand { margin-bottom: 6px; }
+    .icons .item { height: 38px; }
+    .sidebar .brand { padding-bottom: 8px; }
+    .sidebar .item { padding: 7px 12px; }
+  }
+
   /* Top bar */
   .top {
     height: 56px; align-items: center; gap: 22px; padding: 0 var(--page-pad);

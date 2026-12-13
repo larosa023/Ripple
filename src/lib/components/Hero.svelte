@@ -16,6 +16,8 @@
 
   const SLIDES = 6;
   let slides: MetaPreview[] = $state([]);
+  // Holds the banner's space while the catalog loads, so the rows below don't jump down.
+  let loading = $state(true);
   let index = $state(0);
   let paused = $state(false);
   // Also hold the slideshow while it's scrolled out of view or the window is hidden, so it
@@ -40,12 +42,16 @@
     const src = source;
     let live = true;
     index = 0;
+    loading = true;
     getCatalog(src.addon, src.catalog.type, src.catalog.id)
       .then((items) => {
         if (live) slides = items.filter((m) => m.poster || m.background).slice(0, SLIDES);
       })
       .catch(() => {
         if (live) slides = [];
+      })
+      .finally(() => {
+        if (live) loading = false;
       });
     return () => {
       live = false;
@@ -170,7 +176,9 @@
   });
 </script>
 
-{#if slides.length}
+{#if !slides.length && loading}
+  <div class="hero {look.hero} placeholder skeleton" aria-hidden="true"></div>
+{:else if slides.length}
   <section
     bind:this={el}
     class="hero {look.hero}"
@@ -253,6 +261,7 @@
     margin: -28px calc(-1 * var(--page-pad)) var(--row-gap);
     height: min(64vh, 600px); min-height: 360px;
   }
+  .placeholder { opacity: 0.6; }
   .hero.compact { height: 300px; min-height: 0; margin: 0 0 var(--row-gap); border-radius: calc(var(--radius) * 1.6); }
   /* The incoming slide sits underneath at full strength and slowly settles from a slight zoom;
      the outgoing one stays on top and fades away, so only two layers ever exist. */
