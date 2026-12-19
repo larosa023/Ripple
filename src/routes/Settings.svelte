@@ -310,6 +310,9 @@
                   {/each}
                 </div>
               </SettingRow>
+              <SettingRow title="Next episode on Isle" description="When Isle (the Dynamic Island for Windows) is running, the next-episode card shows on it too, with the countdown, Play now and Cancel.">
+                <Switch bind:checked={settings.nextOnIsle} label="Next episode on Isle" />
+              </SettingRow>
             {/if}
             <SettingRow title="Skip intro and recap" description="Uses chapter marks in the file, and AniSkip for anime. Auto never skips credits.">
               <div class="seg">

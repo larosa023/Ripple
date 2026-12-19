@@ -1,6 +1,7 @@
 mod discord;
 mod downloads;
 mod embed;
+mod isle;
 mod media;
 mod player;
 mod thumbs;
@@ -40,6 +41,7 @@ pub fn run() {
             // so the desktop never shows through. The page switches this as playback starts
             // and stops, and keeps it in step with the theme.
             media::init(app.handle());
+            isle::init(app.handle());
             if let Ok(dir) = app.path().app_data_dir() {
                 downloads::init(dir);
             }
@@ -65,6 +67,7 @@ pub fn run() {
             media::media_info,
             media::media_state,
             media::media_clear,
+            isle::isle_next,
             downloads::download_add,
             downloads::download_list,
             downloads::download_pause,

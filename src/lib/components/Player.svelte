@@ -296,6 +296,42 @@
     }, 1000);
     return () => clearInterval(t);
   });
+  // The same card on Isle (the Dynamic Island for Windows), when it's running: Play now and
+  // Cancel work from there too. Isle ticks the countdown itself, so this only sends changes.
+  $effect(() => {
+    if (!isTauri) return;
+    const n = playback.next;
+    if (!showNext || !n || !settings.nextOnIsle) {
+      void invoke('isle_next', { card: null }).catch(() => {});
+      return;
+    }
+    const counting = settings.nextCountdown > 0 && !playback.paused;
+    const v = n.video;
+    void invoke('isle_next', {
+      card: {
+        label: n.label,
+        show: playback.meta?.name ?? '',
+        thumb: v.thumbnail || (playback.meta ? backdropOf(playback.meta, 'small') : '') || undefined,
+        seconds: counting ? untrack(() => countdown) : 0,
+      },
+    }).catch(() => {});
+  });
+  $effect(() => {
+    if (!isTauri) return;
+    let off: (() => void) | undefined;
+    let gone = false;
+    void import('@tauri-apps/api/event').then(({ listen }) =>
+      listen<string>('isle://next', (e) => {
+        if (e.payload === 'play') void playNext();
+        else if (e.payload === 'cancel') dismissed = true;
+      }).then((u) => (gone ? u() : (off = u))),
+    );
+    return () => {
+      gone = true;
+      off?.();
+      void invoke('isle_next', { card: null }).catch(() => {});
+    };
+  });
   // Reaching the very end with a next episode lined up: go straight to it.
   $effect(() => {
     if (playback.ended && showNext && settings.nextCountdown > 0 && countdown > 0) void playNext();

@@ -74,15 +74,23 @@ mod imp {
                 };
                 let _ = emit.emit("media://key", json!({ "action": action, "value": value }));
             });
+            let mut flip = false;
             for msg in rx {
                 let _ = match msg {
-                    Msg::Info(i) => controls.set_metadata(MediaMetadata {
-                        title: Some(&i.title),
-                        artist: i.artist.as_deref(),
-                        album: i.album.as_deref(),
-                        cover_url: i.cover.as_deref().filter(|u| u.starts_with("https://") || u.starts_with("http://")),
-                        duration: i.duration.map(secs),
-                    }),
+                    Msg::Info(i) => {
+                        // Windows passes a web link on to other apps (Isle, the volume flyout) but
+                        // they often can't open it, so the picture is handed over as a local copy.
+                        let web = i.cover.as_deref().filter(|u| u.starts_with("https://") || u.starts_with("http://"));
+                        flip = !flip;
+                        let local = web.and_then(|u| local_cover(u, flip));
+                        controls.set_metadata(MediaMetadata {
+                            title: Some(&i.title),
+                            artist: i.artist.as_deref(),
+                            album: i.album.as_deref(),
+                            cover_url: local.as_deref().or(web),
+                            duration: i.duration.map(secs),
+                        })
+                    }
                     Msg::State { playing, position } => {
                         let progress = Some(MediaPosition(secs(position)));
                         controls.set_playback(if playing { MediaPlayback::Playing { progress } } else { MediaPlayback::Paused { progress } })
@@ -91,6 +99,26 @@ mod imp {
                 };
             }
         });
+    }
+
+    /// Downloads the artwork to a temp file and returns it as a file:// URL (two files, used in
+    /// turn, so the one Windows is reading isn't overwritten).
+    fn local_cover(url: &str, flip: bool) -> Option<String> {
+        let path = std::env::temp_dir().join(format!("ripple-cover-{}.jpg", u8::from(flip)));
+        let url = url.to_string();
+        let bytes = tauri::async_runtime::block_on(async move {
+            let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(6)).build().ok()?;
+            let r = client.get(url).send().await.ok()?;
+            if !r.status().is_success() {
+                return None;
+            }
+            r.bytes().await.ok()
+        })?;
+        if bytes.len() < 64 || bytes.len() > 20_000_000 {
+            return None;
+        }
+        std::fs::write(&path, &bytes).ok()?;
+        Some(format!("file://{}", path.display()))
     }
 
     pub(super) fn send(msg: Msg) {

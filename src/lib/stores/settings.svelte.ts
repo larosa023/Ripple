@@ -51,6 +51,8 @@ export interface Settings {
   autoplayNext: boolean;
   /** Seconds the next-episode card counts down; 0 waits for a click. */
   nextCountdown: number;
+  /** Show the next-episode card on Isle (the Dynamic Island for Windows) too, when it's running. */
+  nextOnIsle: boolean;
   skipIntro: 'button' | 'auto' | 'off';
   /** Remember audio, subtitles and source per show. */
   rememberPerShow: boolean;
@@ -146,6 +148,7 @@ export const DEFAULT_SETTINGS: Settings = {
   captionAutoOn: true,
   autoplayNext: true,
   nextCountdown: 10,
+  nextOnIsle: true,
   skipIntro: 'button',
   rememberPerShow: true,
   miniPlayer: true,
