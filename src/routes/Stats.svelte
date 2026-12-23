@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../lib/components/Icon.svelte';
+  import Spinner from '../lib/components/Spinner.svelte';
   import { hm, log, summarize, type Period } from '../lib/stats.svelte';
   import { href } from '../lib/stores/router.svelte';
   import { clockTime } from '../lib/stores/settings.svelte';
@@ -82,7 +83,7 @@
     <h1 class="page-title">Your stats</h1>
     <span class="grow"></span>
     <button class="btn ghost sm" disabled={!!importing} onclick={() => picker?.click()} title="Add past watching from a Ripple watch-history file">
-      {#if importing}<span class="spinner small-spin"></span>Importing {importing.done}/{importing.total}…{:else}<Icon name="upload" size={14} />Import history{/if}
+      {#if importing}<Spinner size={13} color="currentColor" />Importing {importing.done}/{importing.total}…{:else}<Icon name="upload" size={14} />Import history{/if}
     </button>
     <div class="seg" role="tablist" aria-label="Period">
       {#each PERIODS as [v, l] (v)}

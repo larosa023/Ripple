@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../lib/components/Icon.svelte';
+  import PlugIn from '../lib/components/PlugIn.svelte';
   import { fetchAddonCollection, login, logout } from '../lib/stremio/account';
   import { configureUrl, clearCache, getAddonCatalog, type DirectoryAddon } from '../lib/stremio/client';
   import { CINEMETA_URL } from '../lib/stores/addons.svelte';
@@ -101,6 +102,7 @@
     dirInstalling = a.transportUrl;
     try {
       const added = await installAddon(a.transportUrl);
+      plugged(a.transportUrl, added.transportUrl);
       toast(`Installed ${added.manifest.name}`, 'success');
       clearCache();
     } catch (err) {
@@ -116,12 +118,22 @@
       .filter(({ a }) => !filter || (a.manifest.name + ' ' + (a.manifest.description ?? '')).toLowerCase().includes(filter.toLowerCase())),
   );
 
+  // Just-installed addons play the "plugs in" animation where their logo goes, for a moment.
+  let justAdded: string[] = $state([]);
+  function plugged(...urls: string[]) {
+    justAdded = urls;
+    setTimeout(() => {
+      if (justAdded === urls) justAdded = [];
+    }, 1900);
+  }
+
   async function install(e?: Event) {
     e?.preventDefault();
     if (!url.trim()) return;
     installing = true;
     try {
       const a = await installAddon(url);
+      plugged(a.transportUrl);
       toast(`Installed ${a.manifest.name}`, 'success');
       url = '';
       clearCache();
@@ -214,7 +226,7 @@
         {#each dirShown as a (a.transportUrl)}
           {@const have = isInstalled(a)}
           <div class="addon card">
-            <div class="logo">{#if a.manifest.logo}<img src={a.manifest.logo} alt="" loading="lazy" onerror={(e) => ((e.currentTarget as HTMLElement).style.display = 'none')} />{:else}<Icon name="puzzle" />{/if}</div>
+            <div class="logo">{#if justAdded.includes(a.transportUrl)}<PlugIn size={38} />{:else if a.manifest.logo}<img src={a.manifest.logo} alt="" loading="lazy" onerror={(e) => ((e.currentTarget as HTMLElement).style.display = 'none')} />{:else}<Icon name="puzzle" />{/if}</div>
             <div class="body">
               <div class="name">
                 {a.manifest.name}
@@ -289,7 +301,7 @@
         }}
       >
         <div class="logo">
-          {#if a.manifest.logo}<img src={a.manifest.logo} alt="" loading="lazy" />{:else}<Icon name="puzzle" />{/if}
+          {#if justAdded.includes(a.transportUrl)}<PlugIn size={38} />{:else if a.manifest.logo}<img src={a.manifest.logo} alt="" loading="lazy" />{:else}<Icon name="puzzle" />{/if}
         </div>
         <div class="body">
           <div class="name">

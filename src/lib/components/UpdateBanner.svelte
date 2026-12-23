@@ -2,6 +2,7 @@
   import { installUpdate, updater } from '../stores/updater.svelte';
   import { openExternal } from '../player';
   import Icon from './Icon.svelte';
+  import Spinner from './Spinner.svelte';
 
   const show = $derived(
     !updater.dismissed && (updater.status === 'available' || updater.status === 'installing') && !!updater.info,
@@ -17,7 +18,7 @@
       <button class="link" onclick={() => openExternal(updater.info!.pageUrl)}>What's new</button>
     </div>
     {#if updater.status === 'installing'}
-      <span class="busy"><div class="spinner"></div>Downloading… Ripple will restart</span>
+      <span class="busy"><Spinner size={16} />Downloading… Ripple will restart</span>
     {:else}
       <button class="btn primary sm" onclick={installUpdate}>Update now</button>
       <button class="icon-btn" aria-label="Later" title="Later" onclick={() => (updater.dismissed = true)}><Icon name="x" size={16} /></button>

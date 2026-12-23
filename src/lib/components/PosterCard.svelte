@@ -147,7 +147,10 @@
   }
   .wide-label .logo { width: auto; height: auto; max-width: 60%; max-height: 42px; object-fit: contain; }
   .prog { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.3); overflow: hidden; z-index: 1; }
-  .prog i { display: block; height: 100%; background: var(--accent); }
+  /* "Progress on posters" (animation hub): the bars fill in from the left, one after another. */
+  .prog i { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: prog-fill 0.6s calc(0.25s + var(--i, 0) * 0.08s) cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+  @keyframes prog-fill { from { transform: scaleX(0); } }
+  :global(:root[data-motion='reduce']) .prog i { animation: none; }
   .below { padding: 8px 2px 2px; }
   .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

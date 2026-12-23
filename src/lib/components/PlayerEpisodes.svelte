@@ -2,6 +2,7 @@
   // The player's right-hand Episodes panel: every season of the show that's playing,
   // with thumbnails, your progress, and one click to play.
   import Icon from './Icon.svelte';
+  import Spinner from './Spinner.svelte';
   import { playback } from '../stores/playback.svelte';
   import { isWatched, library } from '../stores/library.svelte';
   import { backdropOf } from '../stremio/images';
@@ -83,7 +84,7 @@
           {#if now}
             <span class="badge live"><i></i><i></i><i></i>Now playing</span>
           {:else if pending === v.id}
-            <span class="spin" aria-label="Finding a source"></span>
+            <span class="spin"><Spinner size={26} color="#fff" track="rgb(255 255 255 / 0.2)" label="Finding a source" /></span>
           {:else if !later}
             <span class="play"><Icon name="play" size={18} fill /></span>
           {/if}
@@ -160,8 +161,7 @@
     opacity: 0; transform: scale(0.85); transition: opacity var(--dur), transform var(--dur);
   }
   .ep:hover .play, .ep:focus-visible .play { opacity: 1; transform: none; }
-  .spin { opacity: 1; transform: none; border: 3px solid rgb(255 255 255 / 0.25); border-top-color: #fff; background: rgb(0 0 0 / 0.4); animation: spin 0.8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin { opacity: 1; transform: none; background: rgb(0 0 0 / 0.5); }
   .badge {
     position: absolute; left: 6px; bottom: 6px; display: inline-flex; align-items: center; gap: 4px;
     padding: 2px 7px; border-radius: 6px; font: 700 10.5px var(--font); background: rgb(0 0 0 / 0.7);

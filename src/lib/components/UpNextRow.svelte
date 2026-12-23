@@ -1,6 +1,7 @@
 <script lang="ts">
   // "Up Next": the next unwatched episode of each show you're following, one click to play.
   import Icon from './Icon.svelte';
+  import Spinner from './Spinner.svelte';
   import { dragScroll } from '../actions/dragScroll';
   import { look } from '../theme/look.svelte';
   import { href } from '../stores/router.svelte';
@@ -50,7 +51,7 @@
               {#if downloadedCopy(it.video.id)}<em class="dl"><Icon name="download" size={11} stroke={2.6} />Downloaded</em>{/if}
             </span>
             <span class="go" class:busy={starting === it.video.id}>
-              {#if starting === it.video.id}<i class="spin"></i>{:else}<Icon name="play" size={18} fill />{/if}
+              {#if starting === it.video.id}<Spinner size={18} color="#000" track="rgb(0 0 0 / 0.15)" />{:else}<Icon name="play" size={18} fill />{/if}
             </span>
           </button>
           <a class="txt" href={href('detail', 'series', it.meta.id)}>
@@ -88,8 +89,6 @@
     opacity: 0; transform: scale(0.85); transition: opacity var(--dur), transform var(--dur);
   }
   .art:hover .go, .art:focus-visible .go, .go.busy { opacity: 1; transform: none; }
-  .spin { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid rgb(0 0 0 / 0.2); border-top-color: #000; animation: spin 0.8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
   .txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; color: inherit; text-decoration: none; padding: 0 2px; }
   .txt b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .txt span { font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

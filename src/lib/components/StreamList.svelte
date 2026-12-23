@@ -11,8 +11,35 @@
   import { dismiss, toast } from '../stores/toast.svelte';
   import Icon from './Icon.svelte';
   import { untrack } from 'svelte';
+  import { flip } from 'svelte/animate';
+  import { cubicOut } from 'svelte/easing';
+  import { look } from '../theme/look.svelte';
   import { isTauri } from '../stremio/http';
   import { canDownload, downloadedCopy, downloadOf, playDownload, startDownload } from '../downloads.svelte';
+
+  // "Source list races" (animation hub): new sources slide in as each addon answers, and the
+  // list glides into its sorted order instead of jumping. Keys stay stable across re-sorts
+  // (the same stream from the same addon twice gets #2), so only new rows animate in.
+  function keyed(items: SourcedStream[]) {
+    const seen = new Map<string, number>();
+    return items.map((s) => {
+      const base = `${s.url ?? s.infoHash ?? s.externalUrl ?? ''}|${s.fileIdx ?? ''}|${s.addonId}`;
+      const n = (seen.get(base) ?? 0) + 1;
+      seen.set(base, n);
+      return { s, k: `${base}#${n}` };
+    });
+  }
+  let rowsIn = 0;
+  function raceIn(_node: Element) {
+    const delay = Math.min(rowsIn++, 10) * 35;
+    queueMicrotask(() => (rowsIn = 0));
+    return {
+      delay: look.reduceMotion ? 0 : delay,
+      duration: look.reduceMotion ? 0 : 340,
+      easing: cubicOut,
+      css: (t: number, u: number) => `opacity: ${t}; transform: translateX(${-24 * u}px);`,
+    };
+  }
 
   let { meta, videoId, label }: { meta: MetaDetail; videoId: string; label: string } = $props();
   const local = $derived(downloadedCopy(videoId));
@@ -174,13 +201,15 @@
     {/if}
     {#each groups as g (g.name)}
       <h3 class="group">{g.name} <span>{g.items.length}</span></h3>
-      {#each g.items as s, i (i + (s.url ?? s.infoHash ?? s.externalUrl ?? '') + s.addonId)}
+      {#each keyed(g.items) as { s, k } (k)}
         {@const d = describe(s)}
         {@const q = quality(s)}
         {@const t = tags(s).filter((x) => x !== 'Cached')}
         {@const web = !!s.externalUrl && !s.url && !s.infoHash}
         <div
           class="stream"
+          in:raceIn|global
+          animate:flip={{ duration: look.reduceMotion ? 0 : 320, easing: cubicOut }}
           role="button"
           tabindex="0"
           title={d.full}

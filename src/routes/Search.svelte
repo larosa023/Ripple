@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../lib/components/Icon.svelte';
+  import Spinner from '../lib/components/Spinner.svelte';
   import { dragScroll } from '../lib/actions/dragScroll';
   import PosterCard from '../lib/components/PosterCard.svelte';
   import { getCatalog, supportsSearch } from '../lib/stremio/client';
@@ -123,7 +124,7 @@
       placeholder="Search movies, series, channels…"
       spellcheck="false"
     />
-    {#if pending > 0}<div class="spinner"></div>{/if}
+    {#if pending > 0}<Spinner size={18} />{/if}
   </div>
 
   {#if !query}
@@ -159,7 +160,7 @@
     {#each groups as g (g.key)}
       <section>
         <h2>{g.title} <span class="faint">{g.source}</span></h2>
-        <div class="scroller" use:dragScroll>
+        <div class="scroller results" use:dragScroll>
           {#each g.items as meta (meta.id)}<PosterCard {meta} />{/each}
         </div>
       </section>
@@ -193,4 +194,20 @@
   .who:hover img { box-shadow: 0 0 0 2px var(--accent); }
   .who b { font-size: 13.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .who small { font-size: 11.5px; color: var(--text-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* "Search as you type" (animation hub): each row's results pop in one after another as they arrive. */
+  .results > :global(*) { animation: res-pop 0.42s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+  .results > :global(:nth-child(2)) { animation-delay: 40ms; }
+  .results > :global(:nth-child(3)) { animation-delay: 80ms; }
+  .results > :global(:nth-child(4)) { animation-delay: 120ms; }
+  .results > :global(:nth-child(5)) { animation-delay: 160ms; }
+  .results > :global(:nth-child(6)) { animation-delay: 200ms; }
+  .results > :global(:nth-child(7)) { animation-delay: 240ms; }
+  .results > :global(:nth-child(8)) { animation-delay: 280ms; }
+  .results > :global(:nth-child(9)) { animation-delay: 320ms; }
+  .results > :global(:nth-child(10)) { animation-delay: 360ms; }
+  .results > :global(:nth-child(11)) { animation-delay: 400ms; }
+  .results > :global(:nth-child(12)) { animation-delay: 440ms; }
+  .results > :global(:nth-child(n + 13)) { animation-delay: 480ms; }
+  @keyframes res-pop { from { opacity: 0; scale: 0.86; translate: 0 10px; } }
+  :global(:root[data-motion='reduce']) .results > :global(*) { animation: none; }
 </style>

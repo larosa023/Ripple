@@ -284,7 +284,7 @@
 
 <div class="detail" class:classic={look.detailLayout === 'classic'}>
   {#if meta && backdropOf(meta, 'large')}
-    <div class="bg" style:opacity={0.35 + 0.65 * look.backdropStrength} style:background-image={`url("${backdropOf(meta, 'large')}")`}></div>
+    {#key meta.id}<div class="bg" style:opacity={0.35 + 0.65 * look.backdropStrength} style:background-image={`url("${backdropOf(meta, 'large')}")`}></div>{/key}
     <div class="shade"></div>
   {/if}
 
@@ -532,6 +532,17 @@
 <style>
   .detail { position: relative; height: 100%; overflow: hidden; }
   .bg { position: absolute; inset: 0; background-size: cover; background-position: center top; pointer-events: none; }
+  /* "Trailer background blooms" (animation hub): the backdrop blooms in from a slight zoom, then the
+     title, facts and buttons slide in after it. */
+  .bg { animation: bg-bloom 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
+  @keyframes bg-bloom { from { scale: 1.12; opacity: 0; } }
+  .hero:not(.loading) .info > :global(*) { animation: hero-in 0.5s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
+  .hero:not(.loading) .info > :global(:nth-child(1)) { animation-delay: 0.15s; }
+  .hero:not(.loading) .info > :global(:nth-child(2)) { animation-delay: 0.22s; }
+  .hero:not(.loading) .info > :global(:nth-child(3)) { animation-delay: 0.29s; }
+  .hero:not(.loading) .info > :global(:nth-child(n + 4)) { animation-delay: 0.36s; }
+  @keyframes hero-in { from { translate: -40px 0; opacity: 0; } }
+  :global(:root[data-motion='reduce']) .bg, :global(:root[data-motion='reduce']) .hero .info > :global(*) { animation: none; }
   .shade {
     position: absolute; inset: 0; pointer-events: none;
     background:

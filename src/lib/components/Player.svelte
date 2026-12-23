@@ -2,6 +2,9 @@
   // Controls drawn over mpv's video. The page behind is transparent while
   // playing, so mpv's picture shows through everywhere this overlay is clear.
   import Icon from './Icon.svelte';
+  import Spinner from './Spinner.svelte';
+  import PlayPause from './PlayPause.svelte';
+  import { look } from '../theme/look.svelte';
   import { untrack } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import WindowControls from './WindowControls.svelte';
@@ -264,6 +267,13 @@
     return credits ? credits.start : d - 35;
   });
   let dismissed = $state(false);
+  /** Next-episode card leaving: grows and fades, as if it opened into the next episode. */
+  function burst(_node: Element) {
+    return {
+      duration: look.reduceMotion ? 0 : 320,
+      css: (t: number) => `opacity: ${t}; transform: scale(${1 + (1 - t) * 0.6}); transform-origin: right center;`,
+    };
+  }
   let countdown = $state(0);
   let lastVideo = '';
   $effect(() => {
@@ -782,7 +792,7 @@
     {#if playback.mini}
       <!-- Mini player: the app is cut away around this box so mpv's picture shows through. -->
       <div class="surface" role="presentation" onclick={() => togglePause()} ondblclick={() => setMini(false)}></div>
-      {#if loading}<div class="center"><div class="ring sm"></div></div>{/if}
+      {#if loading}<div class="center"><Spinner size={30} color="var(--player-accent)" track="rgb(255 255 255 / 0.2)" /></div>{/if}
       <div class="mini-ui">
         <div class="mini-top">
           <div class="mini-ttl" title={playback.title}>{playback.title}{#if playback.subtitle}<span>{playback.subtitle}</span>{/if}</div>
@@ -795,7 +805,7 @@
           {:else}
             <button class="ctl s" onclick={() => seekBy(-10)} aria-label="Back 10 seconds"><Icon name="back10" size={20} /></button>
           {/if}
-          <button class="ctl big" onclick={() => togglePause()} aria-label={playback.paused ? 'Play' : 'Pause'}><Icon name={playback.paused ? 'play' : 'pause'} size={24} fill /></button>
+          <button class="ctl big" onclick={() => togglePause()} aria-label={playback.paused ? 'Play' : 'Pause'}><PlayPause paused={playback.paused} size={22} /></button>
           {#if live}
             <button class="ctl s" onclick={() => zap(1)} disabled={!nextCh} aria-label="Next channel"><Icon name="down" size={20} /></button>
           {:else}
@@ -843,14 +853,14 @@
           <div class="ep"><span class="sechip">S{curVideo.season} · E{epNum(curVideo)}</span>{curVideo.title || curVideo.name || ''}</div>
         {:else if playback.subtitle}<div class="ep">{playback.subtitle}</div>{/if}
       </div>
-      {#if isTauri}<button class="ctl" class:on={settings.onTop} onclick={toggleOnTop} aria-pressed={settings.onTop} title={settings.onTop ? 'Always on top: on (T)' : 'Keep on top of other apps (T)'}><Icon name="pin" size={19} fill={settings.onTop} /></button>{/if}
+      {#if isTauri}<button class="ctl pinbtn" class:on={settings.onTop} onclick={toggleOnTop} aria-pressed={settings.onTop} title={settings.onTop ? 'Always on top: on (T)' : 'Keep on top of other apps (T)'}><span class="pinicon"><Icon name="pin" size={19} fill={settings.onTop} /></span></button>{/if}
       {#if settings.miniPlayer}<button class="ctl" onclick={() => setMini(true)} title="Mini player (keep watching while you browse)"><Icon name="pip" size={20} /></button>{/if}
       <button class="ctl ext" onclick={openExternally} title="Open in external player"><Icon name="external" size={19} /></button>
       {#if customChrome}<div class="wc"><WindowControls /></div>{/if}
     </header>
 
     {#if loading}
-      <div class="center"><div class="ring"></div>{#if playback.cachePct > 0 && playback.cachePct < 100}<span>{playback.cachePct}%</span>{/if}{#if playback.source?.torrent && tstat}<span class="peers">{tstat.peers ? `${tstat.peers} ${tstat.peers === 1 ? 'peer' : 'peers'} · ${fmtRate(tstat.downloadSpeed)}` : 'Looking for peers…'}</span>{/if}</div>
+      <div class="center"><Spinner size={46} color="var(--player-accent)" track="rgb(255 255 255 / 0.2)" />{#if playback.cachePct > 0 && playback.cachePct < 100}<span>{playback.cachePct}%</span>{/if}{#if playback.source?.torrent && tstat}<span class="peers">{tstat.peers ? `${tstat.peers} ${tstat.peers === 1 ? 'peer' : 'peers'} · ${fmtRate(tstat.downloadSpeed)}` : 'Looking for peers…'}</span>{/if}</div>
     {/if}
     {#if flash}
       <div class="center flash" aria-hidden="true">
@@ -876,7 +886,7 @@
         </div>
       </div>
     {:else if playback.error && switchingSrc}
-      <div class="center"><div class="ring"></div><span>Trying another source…</span></div>
+      <div class="center"><Spinner size={46} color="var(--player-accent)" track="rgb(255 255 255 / 0.2)" /><span>Trying another source…</span></div>
     {:else if playback.error}
       <div class="center msg">
         <p>{playback.error}</p>
@@ -909,26 +919,25 @@
     {#if showNext && playback.next}
       {@const v = playback.next.video}
       {@const thumb = v.thumbnail || (playback.meta ? backdropOf(playback.meta, 'small') : '')}
-      <div class="next" class:lift={showUi} role="dialog" aria-label="Next episode">
-        <div class="nthumb">
-          {#if thumb}<img src={thumb} alt="" />{/if}
-          {#if settings.nextCountdown > 0 && !playback.paused}
-            <svg viewBox="0 0 36 36" class="ringcd" aria-hidden="true">
-              <circle cx="18" cy="18" r="15.5" />
-              <circle cx="18" cy="18" r="15.5" class="fg" style:stroke-dashoffset={97.4 * (1 - countdown / settings.nextCountdown)} />
-            </svg>
-          {/if}
-        </div>
+      {@const counting = settings.nextCountdown > 0 && !playback.paused}
+      <div class="next" class:lift={showUi} role="dialog" aria-label="Next episode" out:burst>
+        <div class="nthumb">{#if thumb}<img src={thumb} alt="" />{/if}</div>
         <div class="ninfo">
-          <div class="nlabel">{settings.nextCountdown > 0 && !playback.paused ? `Next episode in ${countdown}s` : 'Next episode'}</div>
+          <div class="nlabel">{counting ? `Next episode in ${countdown}s` : 'Next episode'}</div>
           <div class="ntitle" title={playback.next.label}>{playback.next.label}</div>
-          <div class="nrow">
-            <button class="btn sm primary" onclick={() => playNext()} disabled={playback.next.status === 'finding' && !playback.ended}>
-              {#if playback.next.status === 'finding'}Finding source…{:else}<Icon name="play" size={13} fill />Play now{/if}
-            </button>
-            <button class="btn sm ghost" onclick={() => (dismissed = true)}>Cancel</button>
-          </div>
+          <button class="ncancel" onclick={() => (dismissed = true)}>Cancel</button>
         </div>
+        <button class="ngo" onclick={() => playNext()} disabled={playback.next.status === 'finding' && !playback.ended} aria-label="Play next episode now" title="Play now">
+          {#if playback.next.status === 'finding'}
+            <Spinner size={44} color="var(--player-accent)" track="rgb(255 255 255 / 0.18)" />
+          {:else}
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="24" r="21" />
+              {#if counting}<circle cx="24" cy="24" r="21" class="fg" pathLength="100" style:stroke-dashoffset={100 * (1 - countdown / settings.nextCountdown)} />{/if}
+            </svg>
+            <span class="tri"></span>
+          {/if}
+        </button>
       </div>
     {/if}
 
@@ -1041,7 +1050,7 @@
 
       <div class="controls">
         <button class="ctl big" onclick={() => { togglePause(); doFlash(playback.paused ? 'pause' : 'play'); }} title={playback.paused ? 'Play (Space)' : 'Pause (Space)'}>
-          <Icon name={playback.paused || playback.ended ? 'play' : 'pause'} size={24} fill />
+          <PlayPause paused={playback.paused || playback.ended} size={22} />
         </button>
         {#if live}
           <button class="ctl" onclick={() => zap(-1)} disabled={!prevCh} title={prevCh ? `Previous: ${prevCh.name} (Page Up)` : 'Previous channel'}><Icon name="up" size={21} /></button>
@@ -1589,21 +1598,32 @@
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
   /* Next episode */
+  /* "Pin on top" (animation hub): the pin swings down and presses in when turned on, tilts off when turned off. */
+  .pinicon { display: grid; transform-origin: 50% 92%; transform: rotate(32deg) translate(3px, -2px); transition: transform 0.32s cubic-bezier(0.6, 0, 0.9, 0.6); }
+  .pinbtn.on .pinicon { transform: none; animation: pinpress 0.4s 0.28s; }
+  @keyframes pinpress { 35% { transform: translateY(3px) scale(1.1, 0.9); } }
+  /* "Up next countdown" from the animation hub: springs in, the ring fills around play, bursts out when it starts. */
   .next {
-    position: absolute; right: 28px; bottom: 34px; z-index: 3; display: flex; gap: 14px; width: 420px; max-width: calc(100% - 56px);
-    padding: 12px; border-radius: 14px; background: rgb(14 14 18 / 0.9); border: 1px solid rgb(255 255 255 / 0.12);
-    box-shadow: 0 18px 48px rgb(0 0 0 / 0.55); transition: bottom 220ms ease; animation: rise 300ms ease;
+    position: absolute; right: 28px; bottom: 34px; z-index: 3; display: flex; align-items: center; gap: 14px; width: 440px; max-width: calc(100% - 56px);
+    padding: 12px 14px 12px 12px; border-radius: 16px; background: rgb(14 14 18 / 0.92); border: 1px solid rgb(255 255 255 / 0.12);
+    box-shadow: 0 18px 48px rgb(0 0 0 / 0.55); transition: bottom 220ms ease; animation: nextin 0.6s cubic-bezier(0.2, 1.2, 0.3, 1) both;
   }
+  @keyframes nextin { from { transform: translateX(calc(100% + 40px)); } }
   .next.lift { bottom: 118px; }
-  .nthumb { position: relative; width: 150px; aspect-ratio: 16 / 9; flex-shrink: 0; border-radius: 9px; overflow: hidden; background: #222; }
+  .nthumb { position: relative; width: 132px; aspect-ratio: 16 / 9; flex-shrink: 0; border-radius: 9px; overflow: hidden; background: #222; }
   .nthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .ringcd { position: absolute; right: 6px; bottom: 6px; width: 30px; height: 30px; transform: rotate(-90deg); }
-  .ringcd circle { fill: rgb(0 0 0 / 0.55); stroke: rgb(255 255 255 / 0.25); stroke-width: 3; }
-  .ringcd .fg { fill: none; stroke: var(--player-accent); stroke-dasharray: 97.4; transition: stroke-dashoffset 1s linear; }
-  .ninfo { min-width: 0; display: flex; flex-direction: column; gap: 3px; justify-content: center; }
+  .ninfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; justify-content: center; align-items: flex-start; }
   .nlabel { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.07em; color: rgb(255 255 255 / 0.6); font-weight: 700; }
-  .ntitle { font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .nrow { display: flex; gap: 6px; margin-top: 6px; }
+  .ntitle { max-width: 100%; font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ncancel { margin-top: 3px; border: 0; background: none; padding: 2px 0; color: rgb(255 255 255 / 0.6); font: 600 12.5px var(--font); cursor: pointer; }
+  .ncancel:hover { color: #fff; text-decoration: underline; }
+  .ngo { position: relative; flex-shrink: 0; width: 52px; height: 52px; border: 0; padding: 0; background: none; color: #fff; cursor: pointer; display: grid; place-items: center; border-radius: 50%; transition: transform var(--dur); }
+  .ngo:hover:not(:disabled) { transform: scale(1.08); }
+  .ngo:disabled { cursor: default; }
+  .ngo svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ngo circle { fill: rgb(255 255 255 / 0.08); stroke: rgb(255 255 255 / 0.2); stroke-width: 3.5; }
+  .ngo .fg { fill: none; stroke: var(--player-accent); stroke-linecap: round; stroke-dasharray: 100 100; transition: stroke-dashoffset 1s linear; }
+  .ngo .tri { width: 0; height: 0; margin-left: 4px; border: solid transparent; border-width: 9px 0 9px 14px; border-left-color: #fff; }
 
   /* Mini player */
   .player.mini { inset: auto; left: var(--mini-x); top: var(--mini-y); width: var(--mini-w); height: var(--mini-h); border-radius: 12px; overflow: hidden; z-index: 95; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12); }
@@ -1619,15 +1639,12 @@
   .mini-next { position: absolute; right: 8px; bottom: 12px; border: 0; border-radius: 7px; padding: 5px 10px; background: var(--player-accent); color: var(--on-accent); font: 700 12px var(--font); cursor: pointer; opacity: 1; }
   .mini-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / 0.2); }
   .mini-bar div { height: 100%; background: var(--player-accent); }
-  .ring.sm { width: 30px; height: 30px; }
   .none { padding: 6px 10px 8px; font-size: 12.5px; color: rgb(255 255 255 / 0.6); line-height: 1.45; }
 
   .center {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column;
     align-items: center; gap: 10px; pointer-events: none; font-size: 13px; font-weight: 600; text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
   }
-  .ring { width: 44px; height: 44px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 0.2); border-top-color: var(--player-accent); animation: spin 0.8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
   .flash {
     width: 76px; height: 76px; justify-content: center; border-radius: 50%; background: rgb(0 0 0 / 0.5);
     animation: pop 450ms ease forwards;

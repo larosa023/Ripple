@@ -2,6 +2,7 @@
   import { clockTime } from '../lib/stores/settings.svelte';
   // Live TV: channels from your M3U playlists, grouped, searchable, with what's on now.
   import Icon from '../lib/components/Icon.svelte';
+  import Spinner from '../lib/components/Spinner.svelte';
   import Switch from '../lib/components/Switch.svelte';
   import type { Channel } from '../lib/iptv/m3u';
   import {
@@ -335,7 +336,7 @@
               ><Icon name="star" size={16} fill={fav} /></button>
             </div>
           {/each}
-          {#if limit < list.length}<div class="more" bind:this={sentinel}><div class="spinner"></div></div>{/if}
+          {#if limit < list.length}<div class="more" bind:this={sentinel}><Spinner size={22} /></div>{/if}
         {/if}
       </section>
     </div>
@@ -421,7 +422,7 @@
     {/if}
     <div class="arow">
       <button type="button" class="link" onclick={() => (more = !more)}>{more ? 'Fewer options' : 'Guide link & more'}</button>
-      <button class="btn primary" disabled={adding}>{#if adding}<span class="spinner sm"></span>Loading…{:else}<Icon name="plus" size={16} />Add playlist{/if}</button>
+      <button class="btn primary" disabled={adding}>{#if adding}<Spinner size={14} color="currentColor" />Loading…{:else}<Icon name="plus" size={16} />Add playlist{/if}</button>
     </div>
   </form>
 {/snippet}
@@ -497,7 +498,6 @@
   .two .input { flex: 1; min-width: 0; }
   .file { justify-content: flex-start; overflow: hidden; white-space: nowrap; }
   .arow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
-  .spinner.sm { width: 14px; height: 14px; border-width: 2px; }
 
   .scrim { position: fixed; inset: 0; z-index: 60; background: rgb(0 0 0 / 0.55); display: grid; place-items: center; padding: 20px; }
   .dialog { width: min(560px, 100%); max-height: calc(100vh - 80px); overflow-y: auto; padding: 18px 20px 20px; box-shadow: 0 24px 60px rgb(0 0 0 / 0.5); }

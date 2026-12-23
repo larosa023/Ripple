@@ -414,7 +414,14 @@
   .ct b { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ct small { font-size: 10.5px; font-weight: 700; color: var(--text-2); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mark { position: absolute; top: 4px; right: 4px; }
-  .mark.mk-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  /* "Calendar episode dots" (animation hub): new-episode dots pop in, then ping twice so they catch your eye. */
+  .mark.mk-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: dot-pop 0.45s 0.35s cubic-bezier(0.3, 1.7, 0.4, 1) backwards; }
+  .mark.mk-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--accent); animation: dot-ping 1.4s 0.9s ease-out 2 backwards; opacity: 0; }
+  @keyframes dot-pop { from { transform: scale(0); } }
+  @keyframes dot-ping { from { transform: scale(1); opacity: 0.7; } to { transform: scale(3); opacity: 0; } }
+  .ev { animation: ev-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+  @keyframes ev-in { from { opacity: 0; transform: translateY(4px); } }
+  :global(:root[data-motion='reduce']) .mark.mk-dot, :global(:root[data-motion='reduce']) .mark.mk-dot::after, :global(:root[data-motion='reduce']) .ev { animation: none; }
   .mark.mk-seen { width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #000; }
   .ev:has(.mark) { padding-right: 16px; }
   .more {

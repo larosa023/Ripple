@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Icon from '../lib/components/Icon.svelte';
+  import Spinner from '../lib/components/Spinner.svelte';
   import { isTauri } from '../lib/stremio/http';
   import { revealDownload } from '../lib/downloads.svelte';
   import { testOmdbKey } from '../lib/omdb';
@@ -232,14 +233,14 @@
             {#if settings.playIn === 'ripple'}
               <SettingRow title="Video engine" description={mpvFound ? `mpv · ${mpvFound.path}` : 'The built-in player uses mpv to decode video.'} wide={!detecting && !mpvFound}>
                 {#if detecting}
-                  <span class="spinner small-spin"></span>
+                  <Spinner size={13} color="currentColor" />
                 {:else if mpvFound}
                   <span class="ready"><span class="ok-dot static"></span>Ready</span>
                 {:else}
                   <div class="missing">
                     <span>mpv isn't installed yet. It's free and installs in about a minute.</span>
                     <button class="btn primary sm" disabled={installingMpv} onclick={doInstallMpv}>
-                      {#if installingMpv}<span class="spinner small-spin"></span>Installing…{:else}Install mpv{/if}
+                      {#if installingMpv}<Spinner size={13} color="currentColor" />Installing…{:else}Install mpv{/if}
                     </button>
                     <button class="btn sm ghost" disabled={detecting} onclick={redetect}>Check again</button>
                   </div>
@@ -283,7 +284,7 @@
                   </span>
                   {#if settings.player === 'mpv'}
                     <button class="btn primary sm" disabled={installingMpv} onclick={doInstallMpv}>
-                      {#if installingMpv}<span class="spinner small-spin"></span>Installing…{:else}Install mpv{/if}
+                      {#if installingMpv}<Spinner size={13} color="currentColor" />Installing…{:else}Install mpv{/if}
                     </button>
                   {:else}
                     <button class="btn sm" onclick={() => openExternal('https://www.videolan.org/vlc/')}>Get VLC</button>
@@ -504,7 +505,7 @@
               <div class="tmdb">
                 <input class="input" placeholder="Letterboxd username" bind:value={settings.letterboxdUser} spellcheck="false" autocomplete="off" />
                 <button class="btn sm primary" disabled={lbBusy || !settings.letterboxdUser.trim()} onclick={lbImport}>
-                  {#if lbBusy}<span class="spinner small-spin"></span>Importing…{:else}Import diary{/if}
+                  {#if lbBusy}<Spinner size={13} color="currentColor" />Importing…{:else}Import diary{/if}
                 </button>
                 {#if settings.letterboxdUser.trim()}
                   <button class="btn sm ghost" onclick={() => openExternal(profileUrl(settings.letterboxdUser))}><Icon name="external" size={14} />Profile</button>
@@ -709,7 +710,6 @@
     background: color-mix(in srgb, var(--danger) 10%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
   }
   .missing span { flex: 1; min-width: 200px; color: var(--text); }
-  .small-spin { width: 13px; height: 13px; border-width: 2px; }
 
   .hero-card {
     display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px; margin-bottom: 14px; text-align: left; cursor: pointer;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Spinner from '../lib/components/Spinner.svelte';
   import PosterCard from '../lib/components/PosterCard.svelte';
   import { catalogExtras, getCatalog, isBoardCatalog } from '../lib/stremio/client';
   import type { MetaPreview } from '../lib/stremio/types';
@@ -129,7 +130,7 @@
         <PosterCard {meta} fill />
       {/each}
     </div>
-    {#if loading}<div class="more"><div class="spinner"></div></div>{/if}
+    {#if loading}<div class="more"><Spinner size={22} /></div>{/if}
     {#if !loading && !items.length && !error}<div class="empty">Nothing here.</div>{/if}
   {/if}
 </div>

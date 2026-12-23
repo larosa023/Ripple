@@ -164,7 +164,7 @@
         <div class="presets">
           {#each group.items as p (p.id)}
             {@const c = p.colors}
-            <button class="preset" class:on={look.preset === p.id} onclick={() => applyPreset(p.id)} aria-pressed={look.preset === p.id}>
+            <button class="preset" class:on={look.preset === p.id} onclick={(e) => applyPreset(p.id, e)} aria-pressed={look.preset === p.id}>
               <span class="mock" style:background={c.bg} style:border-color={c.line}>
                 <span class="m-rail" style:background={c.surface}></span>
                 <span class="m-hero" style:background={c.surface2}>
@@ -543,7 +543,7 @@
             <div class="tname">{t.name}</div>
             {#if t.imported}<span class="chip">Imported</span>{/if}
           </div>
-          <button class="btn sm" onclick={() => { applyTheme(t); toast(`Applied “${t.name}”`, 'success', 1500); }}>Apply</button>
+          <button class="btn sm" onclick={(e) => { applyTheme(t, e); toast(`Applied “${t.name}”`, 'success', 1500); }}>Apply</button>
           <button class="icon-btn" title="Export .ripplestyle" onclick={() => exportTheme(t)}><Icon name="download" size={16} /></button>
           <button class="icon-btn" title="Delete" onclick={() => confirm(`Delete “${t.name}”?`) && deleteTheme(t.id)}><Icon name="trash" size={16} /></button>
         </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../lib/components/Icon.svelte';
+  import EmptyBox from '../lib/components/EmptyBox.svelte';
   import {
     downloadFolder,
     downloads,
@@ -78,7 +79,7 @@
 
   {#if !downloads.items.length}
     <div class="empty">
-      <div class="eicon"><Icon name="download" size={30} /></div>
+      <EmptyBox size={110} />
       <h2>Nothing downloaded yet</h2>
       <p class="faint">Save episodes and movies to watch without buffering or the internet. Use the download button on any source, or ⋯ → Download in the player.</p>
     </div>
@@ -154,7 +155,6 @@
   .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 60px 20px; }
   .empty p { max-width: 46ch; margin: 0; }
   .empty h2 { margin: 8px 0 0; }
-  .eicon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
 
   .list { display: flex; flex-direction: column; gap: 8px; max-width: 900px; }
   .row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: var(--radius, 12px); background: var(--bg-2); border: 1px solid var(--border, transparent); }

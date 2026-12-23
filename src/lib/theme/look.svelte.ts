@@ -200,26 +200,41 @@ $effect.root(() => {
   });
 });
 
+/** Where a theme change was clicked: the new theme spreads out from there ("Theme wipe"). */
+export type WipeFrom = { x: number; y: number } | MouseEvent | null | undefined;
+
 /**
- * Runs a theme change inside a View Transition so the whole app crossfades
- * between themes in one GPU-composited step (no per-element color transitions).
+ * Runs a theme change inside a View Transition so the whole app changes in one GPU-composited
+ * step (no per-element color transitions). Given where it was clicked, the new theme spreads out
+ * from that point in a growing circle; otherwise it crossfades.
  */
-function smoothly(change: () => void) {
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+function smoothly(change: () => void, from?: WipeFrom) {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
   if (!doc.startViewTransition || look.reduceMotion) return change();
-  doc.startViewTransition(() => {
+  const root = document.documentElement;
+  if (from && 'x' in from) {
+    const x = from instanceof MouseEvent ? from.clientX : from.x;
+    const y = from instanceof MouseEvent ? from.clientY : from.y;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.style.setProperty('--wipe-x', `${x}px`);
+    root.style.setProperty('--wipe-y', `${y}px`);
+    root.style.setProperty('--wipe-r', `${Math.ceil(r)}px`);
+    root.classList.add('wipe');
+  }
+  const t = doc.startViewTransition(() => {
     change();
     applyLook($state.snapshot(look) as Look);
   });
+  void t.finished.finally(() => root.classList.remove('wipe'));
 }
 
-export function applyPreset(id: string) {
+export function applyPreset(id: string, from?: WipeFrom) {
   const p = presetById(id);
   if (!p) return;
   smoothly(() => {
     look.preset = id;
     look.colors = { ...p.colors };
-  });
+  }, from);
 }
 
 export function resetLook() {
@@ -383,8 +398,8 @@ export function saveCurrentTheme(name: string): SavedTheme {
   return t;
 }
 
-export function applyTheme(t: SavedTheme) {
-  smoothly(() => Object.assign(look, normalizeLook(structuredClone(t.look))));
+export function applyTheme(t: SavedTheme, from?: WipeFrom) {
+  smoothly(() => Object.assign(look, normalizeLook(structuredClone(t.look))), from);
 }
 
 export function deleteTheme(id: string) {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../lib/components/Icon.svelte';
+  import EmptyBox from '../lib/components/EmptyBox.svelte';
   import PosterCard from '../lib/components/PosterCard.svelte';
   import { typeLabel } from '../lib/home';
   import { library, removeFromHistory } from '../lib/stores/library.svelte';
@@ -48,8 +49,9 @@
       {/each}
     </div>
   {:else}
-    <div class="empty">
-      {tab === 'saved' ? 'Nothing saved yet. Use “Add to library” on any title.' : 'Nothing watched yet.'}
+    <div class="empty boxed">
+      <EmptyBox size={110} />
+      <p>{tab === 'saved' ? 'Nothing saved yet. Use “Add to library” on any title.' : 'Nothing watched yet.'}</p>
     </div>
   {/if}
 </div>
@@ -64,4 +66,6 @@
   .cell { position: relative; }
   .rm { position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; background: rgb(0 0 0 / 0.65); color: #fff; opacity: 0; }
   .cell:hover .rm { opacity: 1; }
+  .boxed { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .boxed p { margin: 0; }
 </style>
