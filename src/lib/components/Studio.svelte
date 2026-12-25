@@ -20,6 +20,8 @@
     themeFile,
     themes,
     type SavedTheme,
+    morphLayout,
+    morphCards,
   } from '../theme/look.svelte';
 
   const TABS: { id: StudioTab; label: string; icon: string }[] = [
@@ -290,7 +292,7 @@
       <h3>Navigation</h3>
       <div class="navs">
         {#each [['sidebar', 'Sidebar'], ['rail', 'Rail'], ['icons', 'Icons'], ['top', 'Top bar'], ['dock', 'Dock']] as [v, l] (v)}
-          <button class="navopt" class:on={look.nav === v} onclick={() => (look.nav = v as typeof look.nav)}>
+          <button class="navopt" class:on={look.nav === v} onclick={() => morphLayout(() => (look.nav = v as typeof look.nav))}>
             <span class="mini {v}"><i></i><b></b></span>{l}
           </button>
         {/each}
@@ -312,7 +314,7 @@
       <div class="opt"><span>Style</span>
         <div class="seg">
           {#each [['plain', 'Plain'], ['outlined', 'Outlined'], ['elevated', 'Raised'], ['glass', 'Glass'], ['overlay', 'Overlay']] as [v, l] (v)}
-            <button class:on={look.cardStyle === v} onclick={() => (look.cardStyle = v as typeof look.cardStyle)}>{l}</button>
+            <button class:on={look.cardStyle === v} onclick={() => morphCards(() => (look.cardStyle = v as typeof look.cardStyle))}>{l}</button>
           {/each}
         </div>
       </div>

@@ -6,6 +6,8 @@
 //! no prompts), which upgrades in place and relaunches Ripple.
 
 use serde::{Deserialize, Serialize};
+use futures_util::StreamExt;
+use tauri::Emitter;
 use tauri::AppHandle;
 use tauri_plugin_http::reqwest;
 
@@ -102,16 +104,28 @@ pub async fn install_update(app: AppHandle, url: String) -> Result<(), String> {
         return Err("Refusing to install from an unexpected location.".into());
     }
 
-    let bytes = client()?
+    let res = client()?
         .get(&url)
         .send()
         .await
         .map_err(|e| format!("Download failed: {e}"))?
         .error_for_status()
-        .map_err(|e| format!("Download failed: {e}"))?
-        .bytes()
-        .await
         .map_err(|e| format!("Download failed: {e}"))?;
+
+    // Stream it so the update banner can show real progress ("update://progress").
+    let total = res.content_length().unwrap_or(0);
+    let mut bytes: Vec<u8> = Vec::with_capacity(total as usize);
+    let mut stream = res.bytes_stream();
+    let mut last = std::time::Instant::now();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|e| format!("Download failed: {e}"))?;
+        bytes.extend_from_slice(&chunk);
+        if last.elapsed().as_millis() >= 120 {
+            last = std::time::Instant::now();
+            let _ = app.emit("update://progress", (bytes.len() as u64, total));
+        }
+    }
+    let _ = app.emit("update://progress", (bytes.len() as u64, total.max(bytes.len() as u64)));
 
     let path = std::env::temp_dir().join("Ripple-update-setup.exe");
     std::fs::write(&path, &bytes).map_err(|e| format!("Couldn't save the installer: {e}"))?;

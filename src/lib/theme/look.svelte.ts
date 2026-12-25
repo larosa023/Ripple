@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 // Everything visual lives in one "look" object, so a whole theme can be
 // saved, shared as a .ripplestyle file, and applied in one step.
 
@@ -226,6 +227,34 @@ function smoothly(change: () => void, from?: WipeFrom) {
     applyLook($state.snapshot(look) as Look);
   });
   void t.finished.finally(() => root.classList.remove('wipe'));
+}
+
+/**
+ * "Navigation layout morph" (animation hub): the navigation bar glides and reshapes into its new
+ * layout and the page slides to make room, instead of snapping. The two parts are named only
+ * while it runs, so other transitions (like the theme wipe) still treat the page as one.
+ */
+export function morphLayout(change: () => void) {
+  const doc = document as Document & { startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void> } };
+  if (!doc.startViewTransition || look.reduceMotion) return change();
+  const root = document.documentElement;
+  root.classList.add('morph');
+  // The new layout is rendered by Svelte on the next tick: wait for it before the "after" snapshot.
+  const t = doc.startViewTransition(async () => {
+    change();
+    applyLook($state.snapshot(look) as Look);
+    await tick();
+  });
+  void t.finished.finally(() => root.classList.remove('morph'));
+}
+
+/** "Card styles cycle" (animation hub): posters ease into a new card style instead of snapping. */
+export function morphCards(change: () => void) {
+  const root = document.documentElement;
+  if (look.reduceMotion) return change();
+  root.classList.add('card-morph');
+  change();
+  setTimeout(() => root.classList.remove('card-morph'), 650);
 }
 
 export function applyPreset(id: string, from?: WipeFrom) {

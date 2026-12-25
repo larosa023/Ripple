@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flyToLibrary } from '../lib/fly';
   import { openTrailer } from '../lib/trailer.svelte';
   import { scoresFor, type Scores } from '../lib/omdb';
   import Icon from '../lib/components/Icon.svelte';
@@ -347,7 +348,7 @@
               </button>
               {#if moreOpen}
                 <div class="menu" role="menu">
-                  <button role="menuitem" onclick={() => toggleSaved(meta!)}>
+                  <button role="menuitem" onclick={(e) => { if (!isSaved(meta!.id)) flyToLibrary(e.currentTarget, meta!.poster); toggleSaved(meta!); }}>
                     <Icon name={isSaved(meta.id) ? 'check' : 'plus'} size={16} />{isSaved(meta.id) ? 'Remove from library' : 'Add to library'}
                   </button>
                   {#if !hasEpisodes}

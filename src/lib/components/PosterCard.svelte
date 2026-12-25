@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { expandFrom, flyToLibrary } from '../fly';
   import type { MetaPreview } from '../stremio/types';
   import { go, href } from '../stores/router.svelte';
   import { isSaved, isWatched, library, removeFromContinue, toggleSaved, toggleWatched } from '../stores/library.svelte';
@@ -35,7 +36,7 @@
       { label: 'Open', icon: 'chevronRight', run: () => go('detail', [meta.type, meta.id]) },
       isSaved(meta.id)
         ? { label: 'Remove from library', icon: 'check', run: () => toggleSaved(meta) }
-        : { label: 'Add to library', icon: 'plus', run: () => toggleSaved(meta) },
+        : { label: 'Add to library', icon: 'plus', run: () => { flyToLibrary(card, meta.poster); toggleSaved(meta); } },
     ];
     if (movie) {
       items.push({ label: isWatched(meta.id) ? 'Mark as unwatched' : 'Mark as watched', icon: 'eye', run: () => toggleWatched(meta.id) });
@@ -57,6 +58,7 @@
   }
 
   let failed = $state(false);
+  let card: HTMLAnchorElement | undefined = $state();
   const wide = $derived(variant === 'wide' || meta.posterShape === 'landscape');
   const square = $derived(!wide && meta.posterShape === 'square');
   const art = $derived(wide ? backdropOf(meta) : meta.poster);
@@ -66,6 +68,7 @@
 </script>
 
 <a
+  bind:this={card}
   class="pc"
   class:wide
   class:square
@@ -74,6 +77,10 @@
   href={href('detail', meta.type, meta.id)}
   title={meta.name}
   oncontextmenu={menu}
+  onclick={(e) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (expandFrom(card, href('detail', meta.type, meta.id))) e.preventDefault();
+  }}
 >
   {#if variant === 'top10'}<span class="rank" aria-hidden="true">{rank}</span>{/if}
   <div class="frame">
@@ -159,6 +166,10 @@
   .overlay-label { display: none; }
 
   /* ---- Card styles (look.cardStyle) ---- */
+  /* While the card style changes, every part eases into the new look ("Card styles cycle"). */
+  :global(:root.card-morph) .frame, :global(:root.card-morph) .art, :global(:root.card-morph) .below {
+    transition: padding 0.5s cubic-bezier(0.6, 0, 0.2, 1), border-radius 0.5s, background 0.5s, box-shadow 0.5s, border-color 0.5s, transform 0.5s, opacity 0.5s;
+  }
   :global(:root[data-card='outlined']) .frame { border: 1px solid var(--line); padding: 6px; background: var(--bg-2); }
   :global(:root[data-card='outlined']) .art { border-radius: calc(var(--radius) * 0.7); }
   :global(:root[data-card='elevated']) .frame { background: var(--bg-2); padding: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }

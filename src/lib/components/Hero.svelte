@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flyToLibrary } from '../fly';
   import { getCatalog } from '../stremio/client';
   import { backdropOf, logoOf } from '../stremio/images';
   import type { MetaPreview } from '../stremio/types';
@@ -237,7 +238,7 @@
             <button class="btn primary lg" onclick={() => go('detail', [cur.type, cur.id])}>
               <Icon name="play" size={16} fill />Watch
             </button>
-            <button class="btn glass lg" onclick={() => toggleSaved(cur)}>
+            <button class="btn glass lg" onclick={(e) => { if (!isSaved(cur.id)) flyToLibrary(e.currentTarget, cur.poster); toggleSaved(cur); }}>
               <Icon name={isSaved(cur.id) ? 'check' : 'plus'} size={16} />{isSaved(cur.id) ? 'In library' : 'Library'}
             </button>
           </div>

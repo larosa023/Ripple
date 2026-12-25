@@ -10,8 +10,15 @@ export interface UpdateInfo {
 
 type Status = 'idle' | 'checking' | 'available' | 'none' | 'installing' | 'error';
 
-export const updater: { status: Status; info: UpdateInfo | null; error: string; dismissed: boolean; version: string } =
-  $state({ status: 'idle', info: null, error: '', dismissed: false, version: '' });
+export const updater: {
+  status: Status;
+  info: UpdateInfo | null;
+  error: string;
+  dismissed: boolean;
+  version: string;
+  /** Installer download progress, 0–1 (−1 while the size isn't known yet). */
+  progress: number;
+} = $state({ status: 'idle', info: null, error: '', dismissed: false, version: '', progress: -1 });
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const core = await import('@tauri-apps/api/core');
@@ -42,6 +49,12 @@ export async function checkForUpdate(): Promise<void> {
 export async function installUpdate(): Promise<void> {
   if (!updater.info) return;
   updater.status = 'installing';
+  updater.progress = -1;
+  const { listen } = await import('@tauri-apps/api/event');
+  const stop = await listen<[number, number]>('update://progress', (e) => {
+    const [done, total] = e.payload;
+    updater.progress = total > 0 ? Math.min(1, done / total) : -1;
+  });
   try {
     // Downloads, starts the installer, and closes Ripple; it reopens when done.
     await invoke('install_update', { url: updater.info.downloadUrl });
@@ -51,5 +64,7 @@ export async function installUpdate(): Promise<void> {
     updater.error = String(e);
     const { toast } = await import('./toast.svelte');
     toast(`Update failed: ${String(e).replace(/^Error:\s*/, '')}`, 'error', 9000);
+  } finally {
+    stop();
   }
 }

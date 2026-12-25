@@ -7,6 +7,10 @@
   import { settings } from '../lib/stores/settings.svelte';
   import { router } from '../lib/stores/router.svelte';
   import { untrack } from 'svelte';
+  // "Addon order drag" (animation hub): after a drop, the rows glide into their new order.
+  import { flip } from 'svelte/animate';
+  import { backOut } from 'svelte/easing';
+  import { look } from '../lib/theme/look.svelte';
   import type { InstalledAddon } from '../lib/stremio/types';
   import { openExternal } from '../lib/player';
   import {
@@ -288,6 +292,7 @@
     {#each shown as { a, i } (a.transportUrl)}
       <div
         class="addon card"
+        animate:flip={{ duration: look.reduceMotion ? 0 : 380, easing: backOut }}
         class:off={!a.enabled}
         class:dragging={dragFrom === i}
         draggable={!filter}

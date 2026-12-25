@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../lib/components/Icon.svelte';
+  import CountUp from '../lib/components/CountUp.svelte';
   import Spinner from '../lib/components/Spinner.svelte';
   import { hm, log, summarize, type Period } from '../lib/stats.svelte';
   import { href } from '../lib/stores/router.svelte';
@@ -120,12 +121,16 @@
     <section class="tiles">
       <div class="tile hero">
         <span class="k">Watch time</span>
-        <b class="v">{hm(s.seconds)}</b>
+        <b class="v"><CountUp value={s.seconds} format={hm} /></b>
         <span class="sub">{s.activeDays ? `${s.activeDays} day${s.activeDays === 1 ? '' : 's'} with something on` : 'from your imported history'}</span>
       </div>
-      <div class="tile"><span class="k">Finished</span><b class="v">{s.finished}</b><span class="sub">episodes &amp; movies</span></div>
-      <div class="tile"><span class="k">Titles</span><b class="v">{s.titles.length}</b><span class="sub">{#if shows.length}{@const n = s.titles.filter((t) => t.info.type === 'series').length}{n} show{n === 1 ? '' : 's'}{:else}watched{/if}</span></div>
-      <div class="tile"><span class="k">Longest streak</span><b class="v">{s.streak}</b><span class="sub">day{s.streak === 1 ? '' : 's'} in a row</span></div>
+      <div class="tile"><span class="k">Finished</span><b class="v"><CountUp value={s.finished} /></b><span class="sub">episodes &amp; movies</span></div>
+      <div class="tile"><span class="k">Titles</span><b class="v"><CountUp value={s.titles.length} /></b><span class="sub">{#if shows.length}{@const n = s.titles.filter((t) => t.info.type === 'series').length}{n} show{n === 1 ? '' : 's'}{:else}watched{/if}</span></div>
+      <div class="tile streak">
+        <span class="k">Longest streak</span>
+        <b class="v"><CountUp value={s.streak} />{#if s.streak >= 2}<svg class="flame" viewBox="0 0 58 72" style:--heat={Math.min(1, (s.streak - 1) / 13)} aria-hidden="true"><defs><linearGradient id="flame-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb03a" /><stop offset="1" stop-color="#f0402e" /></linearGradient></defs><path fill="url(#flame-g)" d="M29 0C33 15 53 24 53 46A24 24 0 0 1 5 46C5 35 12 30 15 20C19 25 21 27 23 29C28 20 27 9 29 0Z" /></svg>{/if}</b>
+        <span class="sub">day{s.streak === 1 ? '' : 's'} in a row</span>
+      </div>
       {#if s.busiest}
         <div class="tile"><span class="k">Busiest day</span><b class="v">{hm(s.busiest.seconds)}</b><span class="sub">{day(s.busiest.day)}</span></div>
       {/if}
@@ -302,4 +307,13 @@
   .hcol:hover i { filter: brightness(1.2); }
   .hlabels { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11.5px; color: var(--text-2); }
   .foot { font-size: 12px; margin-top: 4px; }
+  /* "Hot streak" (animation hub): a flame beside your streak that pops in, flickers, and grows with longer streaks. */
+  .streak .v { display: inline-flex; align-items: flex-end; gap: 6px; }
+  .flame {
+    width: calc(18px + 10px * var(--heat)); height: calc(22px + 12px * var(--heat)); margin-bottom: 0.12em; overflow: visible; transform-origin: 50% 100%;
+    animation: flame-pop 0.5s 0.6s cubic-bezier(0.3, 1.7, 0.4, 1) both, flame-flick 0.38s 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes flame-pop { from { scale: 0; } }
+  @keyframes flame-flick { from { transform: scale(1, 1) skewX(-2deg); } to { transform: scale(0.96, 1.07) skewX(2deg); } }
+  :global(:root[data-motion='reduce']) .flame { animation: none; }
 </style>

@@ -10,6 +10,8 @@
   import TitleBar from './lib/components/TitleBar.svelte';
   import { isTauri } from './lib/stremio/http';
   import UpdateBanner from './lib/components/UpdateBanner.svelte';
+  import VersionRoll from './lib/components/VersionRoll.svelte';
+  import Connection from './lib/components/Connection.svelte';
   import { checkForUpdate, loadVersion } from './lib/stores/updater.svelte';
   import { setRequestTimeout } from './lib/stremio/client';
   import { refreshAddons } from './lib/stores/addons.svelte';
@@ -135,6 +137,8 @@
 <Player />
 <TrailerModal />
 <Toasts />
+<VersionRoll />
+<Connection />
 <ContextMenu />
 
 <style>

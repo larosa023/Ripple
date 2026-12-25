@@ -1,3 +1,7 @@
+<script lang="ts" module>
+  const homeBuilt = { done: false };
+</script>
+
 <script lang="ts">
   import CatalogRow from '../lib/components/CatalogRow.svelte';
   import Hero from '../lib/components/Hero.svelte';
@@ -54,9 +58,13 @@
   const heroSource = $derived(
     available.find((b) => b.key === look.heroSource) ?? rows[0] ?? available[0],
   );
+  // "Rows build themselves" (animation hub): the first time Home opens in a session, its rows
+  // rise in one after another. Coming back later shows them straight away.
+  const firstVisit = !homeBuilt.done;
+  homeBuilt.done = true;
 </script>
 
-<div class="page">
+<div class="page" class:build={firstVisit}>
   {#if look.hero !== 'off' && heroSource}
     {#key heroSource.key}<Hero source={heroSource} />{/key}
   {/if}
@@ -112,4 +120,15 @@
   }
   .cw-item:hover .cw-remove, .cw-remove:focus-visible { opacity: 1; transform: none; }
   .cw-remove:hover { background: var(--danger); }
+  .build > :global(*:not(.hero)) { animation: row-rise 0.55s cubic-bezier(0.2, 0.9, 0.2, 1) backwards; }
+  .build > :global(*:not(.hero):nth-child(2)) { animation-delay: 0.08s; }
+  .build > :global(*:not(.hero):nth-child(3)) { animation-delay: 0.16s; }
+  .build > :global(*:not(.hero):nth-child(4)) { animation-delay: 0.24s; }
+  .build > :global(*:not(.hero):nth-child(5)) { animation-delay: 0.32s; }
+  .build > :global(*:not(.hero):nth-child(6)) { animation-delay: 0.40s; }
+  .build > :global(*:not(.hero):nth-child(7)) { animation-delay: 0.48s; }
+  .build > :global(*:not(.hero):nth-child(8)) { animation-delay: 0.56s; }
+  .build > :global(*:not(.hero):nth-child(n + 9)) { animation-delay: 0.64s; }
+  @keyframes row-rise { from { opacity: 0; translate: 0 28px; } }
+  :global(:root[data-motion='reduce']) .build > :global(*) { animation: none; }
 </style>

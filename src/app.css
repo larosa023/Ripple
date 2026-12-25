@@ -48,6 +48,20 @@ img { display: block; }
 /* "Theme wipe" (animation hub): picking a theme spreads it out from the swatch you clicked. */
 :root.wipe::view-transition-old(root) { animation: none; }
 :root.wipe::view-transition-new(root) { animation: theme-wipe 0.8s cubic-bezier(0.6, 0, 0.2, 1) both; }
+/* "Expand from tile": the new page grows out of the poster you clicked; the old page stays put under it. */
+:root.expand::view-transition-old(root) { animation: none; }
+:root.expand::view-transition-new(root) { animation: expand-tile 0.5s cubic-bezier(0.6, 0, 0.2, 1) both; }
+@keyframes expand-tile { from { clip-path: inset(var(--ex-t) var(--ex-r) var(--ex-b) var(--ex-l) round 14px); } to { clip-path: inset(0 round 0); } }
+/* "Navigation layout morph": while switching navigation style, the bar and the page morph separately. */
+:root.morph nav.nav { view-transition-name: ripple-nav; }
+:root.morph .shell > main { view-transition-name: ripple-main; }
+:root.morph::view-transition-group(ripple-nav), :root.morph::view-transition-group(ripple-main) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
+:root.morph::view-transition-old(ripple-nav), :root.morph::view-transition-new(ripple-nav) { animation-duration: 0.3s; width: auto; height: auto; }
+:root.morph::view-transition-group(ripple-nav) { overflow: clip; border-radius: 12px; }
+/* The page itself doesn't crossfade (that would show it twice): the new page slides over into its new place. */
+:root.morph::view-transition-old(ripple-main) { display: none; }
+:root.morph::view-transition-new(ripple-main) { animation: none; width: auto; height: auto; }
+:root.morph::view-transition-group(ripple-main) { overflow: clip; }
 @keyframes theme-wipe {
   from { clip-path: circle(0 at var(--wipe-x) var(--wipe-y)); }
   to { clip-path: circle(var(--wipe-r) at var(--wipe-x) var(--wipe-y)); }

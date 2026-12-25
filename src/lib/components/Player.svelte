@@ -820,7 +820,7 @@
     <div class="surface" role="presentation" onclick={onSurfaceClick} ondblclick={onSurfaceDbl} onwheel={onWheel}></div>
 
     {#if volPill}
-      <div class="volpill" aria-hidden="true"><Icon name={volIcon} size={18} /><div class="vbar"><i style:width="{Math.min(100, (playback.volume / 130) * 100)}%"></i></div><b>{playback.muted ? 'Muted' : `${Math.round(playback.volume)}%`}</b></div>
+      <div class="volpill" aria-hidden="true"><Icon name={volIcon} size={18} /><div class="vbar"><i style:transform="scaleX({playback.muted ? 0 : Math.min(1, playback.volume / 130)})"></i></div><b>{playback.muted ? 'Muted' : `${Math.round(playback.volume)}%`}</b></div>
     {/if}
 
     {#if help}
@@ -1420,13 +1420,18 @@
   .badge { position: absolute; bottom: 2px; right: 0; font-size: 9.5px; padding: 0 3px; border-radius: 4px; background: var(--player-accent); color: var(--on-accent); }
   .time { border: 0; background: none; color: #fff; cursor: pointer; padding: 6px 8px; border-radius: 8px; font-family: inherit; }
   .time:hover { background: rgb(255 255 255 / 0.1); }
+  /* "Volume pill fills" (animation hub): a slim pill drops in from the top and the level glides to its new value. */
   .volpill {
-    position: absolute; top: 70px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px;
-    padding: 8px 14px; border-radius: 999px; background: rgb(12 12 16 / 0.8); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none;
+    position: absolute; top: 70px; left: 50%; translate: -50% 0; z-index: 4; display: flex; align-items: center; gap: 10px;
+    padding: 7px 14px 7px 12px; border-radius: 999px; background: rgb(12 12 16 / 0.82); font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); animation: vol-drop 0.45s cubic-bezier(0.2, 0.9, 0.2, 1) both;
   }
-  .vbar { width: 120px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.25); overflow: hidden; }
-  .vbar i { display: block; height: 100%; background: var(--player-accent); }
+  @keyframes vol-drop { from { transform: translateY(-34px); opacity: 0; } }
+  .vbar { width: 120px; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.22); overflow: hidden; }
+  .vbar i { display: block; height: 100%; border-radius: 3px; background: var(--player-accent); transform-origin: left; transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.2, 1); }
   .volpill b { min-width: 44px; text-align: right; }
+  :global(:root[data-motion='reduce']) .volpill { animation: none; }
+  :global(:root[data-motion='reduce']) .vbar i { transition: none; }
   .help {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(460px, calc(100% - 40px));
     padding: 16px 18px; border-radius: 16px; background: rgb(14 14 18 / 0.94); border: 1px solid rgb(255 255 255 / 0.12); box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
