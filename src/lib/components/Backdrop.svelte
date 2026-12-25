@@ -27,7 +27,7 @@
     const ctx = cv.getContext('2d', { alpha: true });
     if (!ctx) return;
 
-    const SCALE = kind === 'bokeh' ? 0.25 : 0.125;
+    const SCALE = kind === 'aurora' ? 0.125 : 0.25;
     const size = () => {
       cv.width = Math.max(32, Math.round(window.innerWidth * SCALE));
       cv.height = Math.max(20, Math.round(window.innerHeight * SCALE));
@@ -61,6 +61,40 @@
         glow(-0.3 * m + 0.45 * m + a1 * 0.1 * m, -0.45 * m + 0.45 * m + a1 * 0.07 * m, 0.45 * m * (1 + 0.12 * a1), c1, 0.32);
         glow(w + 0.35 * m - 0.45 * m + a2 * 0.1 * m, h + 0.5 * m - 0.45 * m + a2 * 0.07 * m, 0.45 * m * (1 + 0.12 * a2), c2, 0.32);
         glow(w * 0.3 + 0.3 * m + a3 * 0.1 * m, h * 0.15 + 0.3 * m + a3 * 0.07 * m, 0.3 * m * (1 + 0.12 * a3), c3, 0.18);
+      } else if (kind === 'waves') {
+        // "Layered waves" (animation hub): four slow wave bands rolling along the bottom of the window.
+        const s = t / 1000;
+        for (let n = 0; n < 4; n++) {
+          ctx!.beginPath();
+          ctx!.moveTo(0, h);
+          const amp = (h * (0.035 - n * 0.005));
+          for (let p = 0; p <= w + 4; p += 3) {
+            const x = p / w;
+            ctx!.lineTo(p, h * (0.58 + n * 0.1) + Math.sin(x * (7 + n * 2) + s * (0.32 - n * 0.05) + n * 2) * amp + Math.sin(x * 15 - s * 0.2 + n) * amp * 0.3);
+          }
+          ctx!.lineTo(w, h);
+          ctx!.closePath();
+          ctx!.fillStyle = rgba(n % 2 ? c2 : c1, [0.1, 0.13, 0.16, 0.22][n]);
+          ctx!.fill();
+        }
+      } else if (kind === 'ripples') {
+        // "Dot grid ripple" (animation hub): a grid of dots with rings spreading out from a point
+        // that wanders slowly around the window.
+        const s = t / 1000;
+        const X = w / 2 + Math.cos(s * 0.11) * w * 0.3;
+        const Y = h / 2 + Math.sin(s * 0.15) * h * 0.28;
+        const step = Math.max(6, Math.round(36 * SCALE));
+        const fall = 0.45 * m;
+        for (let i = step / 2; i < w; i += step) {
+          for (let j = step / 2; j < h; j += step) {
+            const d = Math.hypot(i - X, j - Y);
+            const q = Math.max(0, Math.sin(d * (0.24 / step) * 6 - s * 1.6)) * Math.exp(-d / fall);
+            ctx!.fillStyle = rgba(q > 0.3 ? c1 : c3, 0.12 + q * 0.4);
+            ctx!.beginPath();
+            ctx!.arc(i, j, 0.5 + q * 2.4 * (step / 9), 0, Math.PI * 2);
+            ctx!.fill();
+          }
+        }
       } else {
         for (let i = 0; i < 14; i++) {
           const r = ((40 + ((i * 13) % 120)) / 2) * SCALE;

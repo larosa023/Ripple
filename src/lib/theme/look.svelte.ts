@@ -14,7 +14,7 @@ export type Density = 'compact' | 'cozy' | 'comfy';
 export type PosterSize = 'small' | 'medium' | 'large' | 'xl';
 export type HeroStyle = 'full' | 'compact' | 'off';
 export type DetailLayout = 'cinematic' | 'classic';
-export type BgAnimation = 'none' | 'aurora' | 'bokeh';
+export type BgAnimation = 'none' | 'aurora' | 'bokeh' | 'waves' | 'ripples';
 
 export interface NavItem {
   id: 'home' | 'discover' | 'search' | 'library' | 'live' | 'calendar' | 'downloads' | 'stats' | 'addons';
@@ -184,7 +184,7 @@ const CHOICES = {
   cwStyle: ['wide', 'poster'],
   detailLayout: ['cinematic', 'classic'],
   episodeLayout: ['list', 'grid'],
-  bgAnimation: ['none', 'aurora', 'bokeh'],
+  bgAnimation: ['none', 'aurora', 'bokeh', 'waves', 'ripples'],
   seekbar: ['thin', 'thick'],
   playerMenus: ['glass', 'solid'],
   playerControls: ['regular', 'large'],

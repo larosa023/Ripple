@@ -47,8 +47,9 @@
       <a class="item" class:active={active(item.id)} href={href(item.id)} title={m.label}>
         <Icon name={m.icon} size={iconSize} stroke={iconStroke} />
         {#if labels}<span>{m.label}</span>{/if}
-        {#if item.id === 'downloads' && activeDownloads() > 0}<i class="count dl" aria-label="{activeDownloads()} downloading">{activeDownloads()}</i>{/if}
-        {#if item.id === 'calendar' && newCount() > 0}<i class="count" aria-label="{newCount()} new episodes">{newCount() > 9 ? '9+' : newCount()}</i>{/if}
+        <!-- "Badge bump" (animation hub): the count pops each time it changes. -->
+        {#if item.id === 'downloads' && activeDownloads() > 0}{#key activeDownloads()}<i class="count dl" aria-label="{activeDownloads()} downloading">{activeDownloads()}</i>{/key}{/if}
+        {#if item.id === 'calendar' && newCount() > 0}{#key newCount()}<i class="count" aria-label="{newCount()} new episodes">{newCount() > 9 ? '9+' : newCount()}</i>{/key}{/if}
       </a>
     {/each}
   </div>
@@ -79,7 +80,15 @@
     position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
     background: var(--accent); color: var(--on-accent); font: 800 10px/16px var(--font); font-style: normal; text-align: center;
     pointer-events: none;
+    animation: badge-bump 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   }
+  @keyframes badge-bump {
+    0% { transform: scale(0.4); }
+    45% { transform: scale(1.35); }
+    70% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+  }
+  :global(:root[data-motion='reduce']) .count { animation: none; }
   .item {
     position: relative;
     display: flex; align-items: center; gap: 10px; border: 0; background: none; cursor: pointer;

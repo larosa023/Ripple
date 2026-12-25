@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pill } from '../lib/actions/pill';
   import Icon from '../lib/components/Icon.svelte';
   import CountUp from '../lib/components/CountUp.svelte';
   import Spinner from '../lib/components/Spinner.svelte';
@@ -86,7 +87,7 @@
     <button class="btn ghost sm" disabled={!!importing} onclick={() => picker?.click()} title="Add past watching from a Ripple watch-history file">
       {#if importing}<Spinner size={13} color="currentColor" />Importing {importing.done}/{importing.total}…{:else}<Icon name="upload" size={14} />Import history{/if}
     </button>
-    <div class="seg" role="tablist" aria-label="Period">
+    <div class="seg" use:pill role="tablist" aria-label="Period">
       {#each PERIODS as [v, l] (v)}
         <button role="tab" aria-selected={period === v} class:on={period === v} onclick={() => (period = v)}>{l}</button>
       {/each}
@@ -238,6 +239,7 @@
   .seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--bg-2); }
   .seg button { height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--text-2); font: 600 13px var(--font); cursor: pointer; }
   .seg button.on { background: var(--text); color: var(--bg); }
+  .seg :global(.seg-pill) { background: var(--text); }
 
   .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 70px 20px; }
   .empty p { max-width: 46ch; margin: 0; }

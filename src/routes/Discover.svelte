@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pill } from '../lib/actions/pill';
   import Spinner from '../lib/components/Spinner.svelte';
   import PosterCard from '../lib/components/PosterCard.svelte';
   import { catalogExtras, getCatalog, isBoardCatalog } from '../lib/stremio/client';
@@ -98,7 +99,7 @@
 <div class="page" onscroll={onScroll} bind:this={pageEl}>
   <h1 class="page-title">Discover</h1>
   <div class="filters">
-    <div class="tabs">
+    <div class="tabs" use:pill>
       {#each types as t (t)}
         <button class="tab" class:active={t === type} onclick={() => setQuery({ type: t, addon: '', catalog: '', genre: '' })}>
           {typeLabel(t)}

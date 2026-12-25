@@ -3,6 +3,7 @@
   // playing, so mpv's picture shows through everywhere this overlay is clear.
   import Icon from './Icon.svelte';
   import Spinner from './Spinner.svelte';
+  import PeerSwarm from './PeerSwarm.svelte';
   import PlayPause from './PlayPause.svelte';
   import { look } from '../theme/look.svelte';
   import { untrack } from 'svelte';
@@ -462,6 +463,16 @@
   const nextCh = $derived(live ? neighbour(1) : null);
   /** Paused live TV falls behind; this jumps back to what's airing. */
   let behind = $state(false);
+  // "Catch up to live" (animation hub): Go live snaps the dot back to the edge and flashes the pill red.
+  let caught = $state(false);
+  let caughtTimer: ReturnType<typeof setTimeout> | undefined;
+  function catchUp() {
+    if (!behind) return;
+    caught = true;
+    clearTimeout(caughtTimer);
+    caughtTimer = setTimeout(() => (caught = false), 1100);
+    goLive();
+  }
   $effect(() => {
     if (live && playback.paused) behind = true;
   });
@@ -860,7 +871,7 @@
     </header>
 
     {#if loading}
-      <div class="center"><Spinner size={46} color="var(--player-accent)" track="rgb(255 255 255 / 0.2)" />{#if playback.cachePct > 0 && playback.cachePct < 100}<span>{playback.cachePct}%</span>{/if}{#if playback.source?.torrent && tstat}<span class="peers">{tstat.peers ? `${tstat.peers} ${tstat.peers === 1 ? 'peer' : 'peers'} · ${fmtRate(tstat.downloadSpeed)}` : 'Looking for peers…'}</span>{/if}</div>
+      <div class="center">{#if playback.source?.torrent && tstat && !look.reduceMotion}<PeerSwarm peers={tstat.peers} speed={tstat.downloadSpeed} color="var(--player-accent)" />{/if}<Spinner size={46} color="var(--player-accent)" track="rgb(255 255 255 / 0.2)" />{#if playback.cachePct > 0 && playback.cachePct < 100}<span>{playback.cachePct}%</span>{/if}{#if playback.source?.torrent && tstat}<span class="peers">{tstat.peers ? `${tstat.peers} ${tstat.peers === 1 ? 'peer' : 'peers'} · ${fmtRate(tstat.downloadSpeed)}` : 'Looking for peers…'}</span>{/if}</div>
     {/if}
     {#if flash}
       <div class="center flash" aria-hidden="true">
@@ -1084,7 +1095,7 @@
         </div>
 
         {#if live}
-          <button class="livepill" class:behind onclick={() => behind && goLive()} title={behind ? 'Jump to live' : 'Watching live'}><i></i>{behind ? 'Go live' : 'Live'}</button>
+          <button class="livepill" class:behind class:caught onclick={catchUp} title={behind ? 'Jump to live' : 'Watching live'}><i></i>{behind ? 'Go live' : 'Live'}</button>
           {#if onNow.now}
             <div class="onnow" title={onNow.now.d ?? onNow.now.t}>
               <b>{onNow.now.t}</b> <span>{`${clock(onNow.now.s)}–${clock(onNow.now.e)}${onNow.next ? ` · Next: ${onNow.next.t}` : ''}`}</span>
@@ -1256,6 +1267,18 @@
   .livepill.behind { cursor: pointer; background: rgb(255 255 255 / 0.2); }
   .livepill.behind i { background: rgb(255 255 255 / 0.5); }
   .livepill.behind:hover { background: rgb(255 255 255 / 0.3); }
+  /* Live dot pings while you're at the live edge. */
+  .livepill i { position: relative; }
+  .livepill:not(.behind) i::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%; background: #ff3b4e; animation: live-ping 1.8s ease-out infinite;
+  }
+  @keyframes live-ping { from { transform: scale(1); opacity: 0.7; } 70%, to { transform: scale(2.8); opacity: 0; } }
+  .livepill.caught { animation: live-flash 0.7s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .livepill.caught i { animation: live-snap 0.45s cubic-bezier(0.7, 0, 0.2, 1); }
+  @keyframes live-flash { 0% { background: rgb(255 255 255 / 0.2); } 30% { background: #ff3b4e; transform: scale(1.14); } 100% { background: rgb(255 255 255 / 0.12); transform: none; } }
+  @keyframes live-snap { from { transform: translateX(-16px); background: rgb(255 255 255 / 0.5); } }
+  :global(:root[data-motion='reduce']) .livepill i::after, :global(:root[data-motion='reduce']) .livepill.caught, :global(:root[data-motion='reduce']) .livepill.caught i { animation: none; }
+  :global(:root[data-motion='reduce']) .livepill i::after { display: none; }
   .onnow { min-width: 0; margin-left: 12px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
   .onnow span { color: rgb(255 255 255 / 0.65); }
   .guide {

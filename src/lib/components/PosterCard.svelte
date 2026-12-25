@@ -9,6 +9,7 @@
   import { filmUrl } from '../letterboxd';
   import { look } from '../theme/look.svelte';
   import Icon from './Icon.svelte';
+  import { sharpen } from '../actions/sharpen';
   import { backdropOf, logoOf } from '../stremio/images';
 
   let {
@@ -86,7 +87,7 @@
   <div class="frame">
     <div class="art">
       {#if art && !failed}
-        <img src={art} alt="" loading="lazy" decoding="async" onerror={() => (failed = true)} />
+        <img src={art} alt="" loading="lazy" decoding="async" use:sharpen onerror={() => (failed = true)} />
       {:else}
         <div class="fallback">{meta.name}</div>
       {/if}

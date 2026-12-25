@@ -1,10 +1,23 @@
 <script lang="ts">
+  // "Toast stack" (animation hub): new toasts spring up from below, the rest make room with a glide,
+  // and dismissed ones slip off to the right.
+  import { fly } from 'svelte/transition';
+  import { flip } from 'svelte/animate';
+  import { backOut, cubicIn, cubicOut } from 'svelte/easing';
   import { dismiss, toasts } from '../stores/toast.svelte';
+  import { look } from '../theme/look.svelte';
+  const d = (ms: number) => (look.reduceMotion ? 0 : ms);
 </script>
 
 <div class="toasts" aria-live="polite">
   {#each toasts.list as t (t.id)}
-    <div class="toast {t.kind}" class:has-action={!!t.action}>
+    <div
+      class="toast {t.kind}"
+      class:has-action={!!t.action}
+      animate:flip={{ duration: d(320), easing: cubicOut }}
+      in:fly={{ y: 46, duration: d(420), easing: backOut }}
+      out:fly={{ x: 60, duration: d(220), easing: cubicIn }}
+    >
       <span>{t.text}</span>
       {#if t.action}
         <button class="btn primary sm" onclick={() => { const a = t.action!; dismiss(t.id); a.run(); }}>{t.action.label}</button>

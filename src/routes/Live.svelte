@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pill } from '../lib/actions/pill';
   import { clockTime } from '../lib/stores/settings.svelte';
   // Live TV: channels from your M3U playlists, grouped, searchable, with what's on now.
   import Icon from '../lib/components/Icon.svelte';
@@ -27,6 +28,16 @@
   import { openMenu } from '../lib/stores/ui.svelte';
 
   const FAV = '\u0001fav';
+  // "Star pop" (animation hub): starring a channel pops the star and throws sparks.
+  let popped = $state('');
+  let popTimer: ReturnType<typeof setTimeout> | undefined;
+  function starChannel(id: string) {
+    const was = isFavorite(id);
+    toggleFavorite(id);
+    clearTimeout(popTimer);
+    popped = was ? '' : id;
+    if (popped) popTimer = setTimeout(() => (popped = ''), 700);
+  }
   const RECENT = '\u0001recent';
 
   void loadChannels();
@@ -202,7 +213,7 @@
       e,
       [
         { label: 'Play', icon: 'play', run: () => play(c) },
-        { label: isFavorite(c.id) ? 'Remove from favorites' : 'Add to favorites', icon: 'star', run: () => toggleFavorite(c.id) },
+        { label: isFavorite(c.id) ? 'Remove from favorites' : 'Add to favorites', icon: 'star', run: () => starChannel(c.id) },
         {
           label: 'Open in external player',
           icon: 'external',
@@ -330,10 +341,11 @@
               <button
                 class="star"
                 class:on={fav}
-                onclick={(e) => { e.stopPropagation(); toggleFavorite(c.id); }}
+                class:pop={popped === c.id}
+                onclick={(e) => { e.stopPropagation(); starChannel(c.id); }}
                 aria-label={fav ? 'Remove from favorites' : 'Add to favorites'}
                 title={fav ? 'Remove from favorites' : 'Add to favorites'}
-              ><Icon name="star" size={16} fill={fav} /></button>
+              ><Icon name="star" size={16} fill={fav} />{#if popped === c.id}{#each [0, 45, 90, 135, 180, 225, 270, 315] as r (r)}<i class="spark" style:--r="{r}deg"></i>{/each}{/if}</button>
             </div>
           {/each}
           {#if limit < list.length}<div class="more" bind:this={sentinel}><Spinner size={22} /></div>{/if}
@@ -396,7 +408,7 @@
 
 {#snippet addForm()}
   <form class="add" onsubmit={add}>
-    <div class="seg" role="tablist">
+    <div class="seg" use:pill role="tablist">
       <button type="button" class:on={mode === 'url'} onclick={() => (mode = 'url')}>Link</button>
       <button type="button" class:on={mode === 'file'} onclick={() => (mode = 'file')}>File</button>
       <button type="button" class:on={mode === 'xtream'} onclick={() => (mode = 'xtream')}>Xtream Codes</button>
@@ -485,6 +497,18 @@
   .star { border: 0; background: none; color: var(--text-3); cursor: pointer; padding: 6px; border-radius: 8px; display: grid; opacity: 0; transition: opacity var(--dur); }
   .row:hover .star, .row:focus-within .star, .star.on { opacity: 1; }
   .star.on { color: var(--accent); }
+  .star { position: relative; }
+  .star.pop :global(svg) { animation: star-pop 0.5s cubic-bezier(0.2, 1.8, 0.4, 1); }
+  .spark {
+    position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%;
+    background: var(--accent); pointer-events: none; opacity: 0; animation: star-spark 0.6s ease-out;
+  }
+  @keyframes star-pop { 0% { transform: scale(0.2) rotate(-40deg); } }
+  @keyframes star-spark {
+    0% { opacity: 1; transform: rotate(var(--r)) translateY(-8px); }
+    100% { opacity: 0; transform: rotate(var(--r)) translateY(-22px) scale(0.3); }
+  }
+  :global(:root[data-motion='reduce']) .star.pop :global(svg), :global(:root[data-motion='reduce']) .spark { animation: none; }
   .star:hover { background: var(--bg-2); color: var(--text); }
   .more { display: grid; place-items: center; padding: 18px; }
   @media (max-width: 980px) { .next { display: none; } }

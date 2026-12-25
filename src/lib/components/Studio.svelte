@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pill } from '../actions/pill';
   import Icon from './Icon.svelte';
   import Switch from './Switch.svelte';
   import { NAV_META } from './Nav.svelte';
@@ -236,7 +237,7 @@
       <label class="slider"><span>UI scale</span><input type="range" min="0.8" max="1.3" step="0.05" bind:value={look.uiScale} /><b>{Math.round(look.uiScale * 100)}%</b></label>
       <label class="slider"><span>Roundness</span><input type="range" min="0" max="26" step="1" bind:value={look.radius} /><b>{look.radius}px</b></label>
       <div class="opt"><span>Buttons</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['rounded', 'Rounded'], ['pill', 'Pill'], ['square', 'Square']] as [v, l] (v)}
             <button class:on={look.buttonStyle === v} onclick={() => (look.buttonStyle = v as typeof look.buttonStyle)}>{l}</button>
           {/each}
@@ -245,8 +246,8 @@
 
       <h3>Background</h3>
       <div class="opt"><span>Effect</span>
-        <div class="seg">
-          {#each [['none', 'None'], ['aurora', 'Aurora'], ['bokeh', 'Bokeh']] as [v, l] (v)}
+        <div class="seg" use:pill>
+          {#each [['none', 'None'], ['aurora', 'Aurora'], ['bokeh', 'Bokeh'], ['waves', 'Waves'], ['ripples', 'Ripples']] as [v, l] (v)}
             <button class:on={look.bgAnimation === v} onclick={() => (look.bgAnimation = v as typeof look.bgAnimation)}>{l}</button>
           {/each}
         </div>
@@ -266,7 +267,7 @@
 
       <h3>Motion &amp; details</h3>
       <div class="opt"><span>Animations</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['fast', 'Snappy'], ['normal', 'Normal'], ['slow', 'Relaxed']] as [v, l] (v)}
             <button class:on={look.motion === v} disabled={look.reduceMotion} onclick={() => (look.motion = v as typeof look.motion)}>{l}</button>
           {/each}
@@ -274,14 +275,14 @@
       </div>
       <div class="toggle"><span>Reduce motion</span><Switch bind:checked={look.reduceMotion} label="Reduce motion" /></div>
       <div class="opt"><span>Scrollbars</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['normal', 'Normal'], ['thin', 'Thin'], ['hidden', 'Hidden']] as [v, l] (v)}
             <button class:on={look.scrollbars === v} onclick={() => (look.scrollbars = v as typeof look.scrollbars)}>{l}</button>
           {/each}
         </div>
       </div>
       <div class="opt"><span>Clock</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['auto', 'Windows'], ['12h', '12-hour'], ['24h', '24-hour']] as [v, l] (v)}
             <button class:on={settings.clock === v} onclick={() => (settings.clock = v as typeof settings.clock)}>{l}</button>
           {/each}
@@ -312,28 +313,28 @@
 
       <h3>Cards</h3>
       <div class="opt"><span>Style</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['plain', 'Plain'], ['outlined', 'Outlined'], ['elevated', 'Raised'], ['glass', 'Glass'], ['overlay', 'Overlay']] as [v, l] (v)}
             <button class:on={look.cardStyle === v} onclick={() => morphCards(() => (look.cardStyle = v as typeof look.cardStyle))}>{l}</button>
           {/each}
         </div>
       </div>
       <div class="opt"><span>Hover</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['lift', 'Lift'], ['zoom', 'Zoom'], ['glow', 'Glow'], ['none', 'None']] as [v, l] (v)}
             <button class:on={look.hover === v} onclick={() => (look.hover = v as typeof look.hover)}>{l}</button>
           {/each}
         </div>
       </div>
       <div class="opt"><span>Size</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['small', 'S'], ['medium', 'M'], ['large', 'L'], ['xl', 'XL']] as [v, l] (v)}
             <button class:on={look.posterSize === v} onclick={() => (look.posterSize = v as typeof look.posterSize)}>{l}</button>
           {/each}
         </div>
       </div>
       <div class="opt"><span>Spacing</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['compact', 'Compact'], ['cozy', 'Cozy'], ['comfy', 'Roomy']] as [v, l] (v)}
             <button class:on={look.density === v} onclick={() => (look.density = v as typeof look.density)}>{l}</button>
           {/each}
@@ -344,14 +345,14 @@
 
       <h3>Title pages</h3>
       <div class="opt"><span>Layout</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['cinematic', 'Cinematic'], ['classic', 'Classic']] as [v, l] (v)}
             <button class:on={look.detailLayout === v} onclick={() => (look.detailLayout = v as typeof look.detailLayout)}>{l}</button>
           {/each}
         </div>
       </div>
       <div class="opt"><span>Episodes</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['list', 'List'], ['grid', 'Grid']] as [v, l] (v)}
             <button class:on={look.episodeLayout === v} onclick={() => (look.episodeLayout = v as typeof look.episodeLayout)}>{l}</button>
           {/each}
@@ -363,7 +364,7 @@
     {:else if ui.studioTab === 'home'}
       <h3>Hero banner</h3>
       <div class="opt"><span>Style</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['full', 'Full'], ['compact', 'Compact'], ['off', 'Off']] as [v, l] (v)}
             <button class:on={look.hero === v} onclick={() => (look.hero = v as typeof look.hero)}>{l}</button>
           {/each}
@@ -388,7 +389,7 @@
       <h3>Continue watching</h3>
       <div class="toggle"><span>Show row</span><Switch bind:checked={settings.showContinueWatching} label="Show row" /></div>
       <div class="opt"><span>Cards</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['wide', 'Wide'], ['poster', 'Posters']] as [v, l] (v)}
             <button class:on={look.cwStyle === v} onclick={() => (look.cwStyle = v as typeof look.cwStyle)}>{l}</button>
           {/each}
@@ -444,21 +445,21 @@
         </div>
       </div>
       <div class="opt"><span>Seek bar</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['thin', 'Thin'], ['thick', 'Thick']] as [v, l] (v)}
             <button class:on={look.seekbar === v} onclick={() => (look.seekbar = v as typeof look.seekbar)}>{l}</button>
           {/each}
         </div>
       </div>
       <div class="opt"><span>Buttons</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['regular', 'Regular'], ['large', 'Large']] as [v, l] (v)}
             <button class:on={look.playerControls === v} onclick={() => (look.playerControls = v as typeof look.playerControls)}>{l}</button>
           {/each}
         </div>
       </div>
       <div class="opt"><span>Menus</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['glass', 'See-through'], ['solid', 'Solid']] as [v, l] (v)}
             <button class:on={look.playerMenus === v} onclick={() => (look.playerMenus = v as typeof look.playerMenus)}>{l}</button>
           {/each}
@@ -467,28 +468,28 @@
 
       <h3>Controls</h3>
       <div class="opt"><span>Skip buttons</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [5, 10, 15, 30] as v (v)}
             <button class:on={settings.seekStep === v} onclick={() => (settings.seekStep = v)}>{v}s</button>
           {/each}
         </div>
       </div>
       <div class="opt"><span>Arrow keys</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [3, 5, 10] as v (v)}
             <button class:on={settings.arrowStep === v} onclick={() => (settings.arrowStep = v)}>{v}s</button>
           {/each}
         </div>
       </div>
       <div class="opt"><span>Scroll wheel</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['volume', 'Volume'], ['seek', 'Seek'], ['off', 'Nothing']] as [v, l] (v)}
             <button class:on={settings.wheelAction === v} onclick={() => (settings.wheelAction = v as typeof settings.wheelAction)}>{l}</button>
           {/each}
         </div>
       </div>
       <div class="opt"><span>Double-click</span>
-        <div class="seg">
+        <div class="seg" use:pill>
           {#each [['fullscreen', 'Fullscreen'], ['seek', 'Seek sides'], ['off', 'Nothing']] as [v, l] (v)}
             <button class:on={settings.dblClick === v} onclick={() => (settings.dblClick = v as typeof settings.dblClick)}>{l}</button>
           {/each}

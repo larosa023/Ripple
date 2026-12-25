@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sharpen } from '../lib/actions/sharpen';
   import { flyToLibrary } from '../lib/fly';
   import { openTrailer } from '../lib/trailer.svelte';
   import { scoresFor, type Scores } from '../lib/omdb';
@@ -28,6 +29,16 @@
   const type = $derived(router.route.params[0] ?? 'movie');
   const id = $derived(router.route.params[1] ?? '');
 
+  // "Drawn check" (animation hub): marking an episode watched draws its check and rings it.
+  let justSeen = $state('');
+  let seenTimer: ReturnType<typeof setTimeout> | undefined;
+  function tickSeen(id: string) {
+    const was = isWatched(id);
+    toggleWatched(id);
+    clearTimeout(seenTimer);
+    justSeen = was ? '' : id;
+    if (justSeen) seenTimer = setTimeout(() => (justSeen = ''), 900);
+  }
   let meta = $state<MetaDetail | null>(null);
   let error = $state('');
   let logoFailed = $state(false);
@@ -440,7 +451,7 @@
                 oncontextmenu={(e) => epMenu(e, v)}
               >
                 <div class="thumb">
-                  {#if v.thumbnail}<img src={v.thumbnail} alt="" loading="lazy" />{/if}
+                  {#if v.thumbnail}<img src={v.thumbnail} alt="" loading="lazy" use:sharpen />{/if}
                   <span class="epn">{v.episode ?? v.number ?? ''}</span>
                   {#if rp && rp.d > 0}<span class="bar"><i style:width="{Math.min(100, (rp.t / rp.d) * 100)}%"></i></span>{/if}
                   <span class="hover-play"><Icon name="play" size={16} fill /></span>
@@ -456,9 +467,10 @@
                 <button
                   class="icon-btn seen"
                   class:on={isWatched(v.id)}
+                  class:drawn={justSeen === v.id}
                   title={isWatched(v.id) ? 'Mark unwatched' : 'Mark watched'}
-                  onclick={(e) => { e.stopPropagation(); toggleWatched(v.id); }}
-                ><Icon name={isWatched(v.id) ? 'check' : 'eye'} size={16} /></button>
+                  onclick={(e) => { e.stopPropagation(); tickSeen(v.id); }}
+                >{#if justSeen === v.id}<svg class="draw" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" /></svg>{:else}<Icon name={isWatched(v.id) ? 'check' : 'eye'} size={16} />{/if}</button>
               </div>
             {/each}
           </div>
@@ -706,6 +718,18 @@
   .ep-date { font-size: 12.5px; color: var(--text-3); margin-top: 1px; }
   .ep-desc { font-size: 13px; color: var(--text-2); margin-top: 5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .seen.on { color: var(--ok); }
+  .seen { position: relative; }
+  .seen.drawn { animation: seen-bump 0.45s 0.3s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+  .seen.drawn::after {
+    content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 2px solid var(--ok);
+    pointer-events: none; animation: seen-ring 0.6s 0.25s ease-out both;
+  }
+  .draw path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; animation: seen-draw 0.35s ease-out both; }
+  @keyframes seen-draw { from { stroke-dashoffset: 1.05; } to { stroke-dashoffset: 0; } }
+  @keyframes seen-bump { 40% { transform: scale(1.2); } }
+  @keyframes seen-ring { from { opacity: 0.9; transform: scale(0.6); } to { opacity: 0; transform: scale(1.6); } }
+  :global(:root[data-motion='reduce']) .seen.drawn, :global(:root[data-motion='reduce']) .seen.drawn::after, :global(:root[data-motion='reduce']) .draw path { animation: none; }
+  :global(:root[data-motion='reduce']) .seen.drawn::after { display: none; }
   .episodes.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); max-width: none; gap: 12px; }
   .episodes.grid .ep { flex-direction: column; align-items: stretch; position: relative; }
   .episodes.grid .thumb { width: 100%; }

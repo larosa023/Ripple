@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pill } from '../lib/actions/pill';
   import { onMount } from 'svelte';
   import Icon from '../lib/components/Icon.svelte';
   import Spinner from '../lib/components/Spinner.svelte';
@@ -225,7 +226,7 @@
           {@const mpvFound = detected.find((d) => d.player === 'mpv-embed')}
           <div class="group">
             <SettingRow title="Play videos" description={settings.playIn === 'ripple' ? 'Inside Ripple, with its own controls (uses mpv behind the scenes).' : 'In a separate player window.'}>
-              <div class="seg">
+              <div class="seg" use:pill>
                 <button class:on={settings.playIn === 'ripple'} onclick={() => (settings.playIn = 'ripple')}>In Ripple</button>
                 <button class:on={settings.playIn === 'external'} onclick={() => (settings.playIn = 'external')}>External player</button>
               </div>
@@ -261,7 +262,7 @@
           {#if settings.playIn === 'external'}
           <div class="group">
             <SettingRow title="External player" description="Streams open in this app.">
-              <div class="seg">
+              <div class="seg" use:pill>
                 {#each [['mpv', 'mpv'], ['vlc', 'VLC'], ['custom', 'Custom']] as [v, l] (v)}
                   <button class:on={settings.player === v} onclick={() => (settings.player = v as typeof settings.player)}>{l}</button>
                 {/each}
@@ -305,7 +306,7 @@
             </SettingRow>
             {#if settings.autoplayNext}
               <SettingRow title="Countdown" description="How long before the next episode starts by itself.">
-                <div class="seg">
+                <div class="seg" use:pill>
                   {#each [[0, 'Off'], [5, '5s'], [10, '10s'], [15, '15s'], [30, '30s']] as [v, l] (v)}
                     <button class:on={settings.nextCountdown === v} onclick={() => (settings.nextCountdown = v as number)}>{l}</button>
                   {/each}
@@ -316,7 +317,7 @@
               </SettingRow>
             {/if}
             <SettingRow title="Skip intro and recap" description="Uses chapter marks in the file, and AniSkip for anime. Auto never skips credits.">
-              <div class="seg">
+              <div class="seg" use:pill>
                 <button class:on={settings.skipIntro === 'button'} onclick={() => (settings.skipIntro = 'button')}>Show button</button>
                 <button class:on={settings.skipIntro === 'auto'} onclick={() => (settings.skipIntro = 'auto')}>Auto skip</button>
                 <button class:on={settings.skipIntro === 'off'} onclick={() => (settings.skipIntro = 'off')}>Off</button>
@@ -357,7 +358,7 @@
                   <span class="range"><input type="range" min="0.5" max="2" step="0.05" bind:value={settings.subScale} /><b>{Math.round(settings.subScale * 100)}%</b></span>
                 </label>
                 <label>Style
-                  <div class="seg">
+                  <div class="seg" use:pill>
                     <button class:on={settings.subStyle === 'outline'} onclick={() => (settings.subStyle = 'outline')}>Outline</button>
                     <button class:on={settings.subStyle === 'shadow'} onclick={() => (settings.subStyle = 'shadow')}>Shadow</button>
                     <button class:on={settings.subStyle === 'box'} onclick={() => (settings.subStyle = 'box')}>Box</button>
@@ -430,7 +431,7 @@
               </select>
             </SettingRow>
             <SettingRow title="Qualities to show" description={settings.qualities.length ? 'Only the selected qualities are shown.' : 'None selected: every quality is shown.'}>
-              <div class="seg">
+              <div class="seg" use:pill>
                 {#each QUALITIES as q (q)}
                   <button class:on={settings.qualities.includes(q)} onclick={() => toggleQuality(q)}>{q}</button>
                 {/each}
