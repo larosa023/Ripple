@@ -66,6 +66,22 @@
   const logo = $derived(wide ? logoOf(meta) : undefined);
   let logoFailed = $state(false);
   const sub = $derived(subtitle || meta.releaseInfo || '');
+  // "Holo card tilt" (animation hub), the Tilt hover effect: the poster leans toward the pointer
+  // and a soft sheen follows it. Only two CSS variables change, so the GPU does the work.
+  function tilt(e: PointerEvent) {
+    if (look.hover !== 'tilt' || look.reduceMotion || e.pointerType !== 'mouse' || !card) return;
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    card.style.setProperty('--tx', `${(x * 14).toFixed(2)}deg`);
+    card.style.setProperty('--ty', `${(-y * 14).toFixed(2)}deg`);
+    card.style.setProperty('--gx', `${Math.round((x + 0.5) * 100)}%`);
+    card.style.setProperty('--gy', `${Math.round((y + 0.5) * 100)}%`);
+  }
+  function untilt() {
+    if (!card) return;
+    for (const k of ['--tx', '--ty', '--gx', '--gy']) card.style.removeProperty(k);
+  }
 </script>
 
 <a
@@ -77,6 +93,8 @@
   class:fill
   href={href('detail', meta.type, meta.id)}
   title={meta.name}
+  onpointermove={tilt}
+  onpointerleave={untilt}
   oncontextmenu={menu}
   onclick={(e) => {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -204,5 +222,17 @@
     box-shadow: 0 0 0 2px var(--accent), 0 0 28px color-mix(in srgb, var(--accent) 60%, transparent);
   }
   :global(:root[data-hover='none']) .pc:focus-visible .art { box-shadow: 0 0 0 2px var(--accent); }
+  :global(:root[data-hover='tilt']) .frame { transition: transform 0.18s ease-out, box-shadow var(--dur), background var(--dur); }
+  :global(:root[data-hover='tilt']) .pc:hover .frame,
+  :global(:root[data-hover='tilt']) .pc:focus-visible .frame {
+    transform: perspective(700px) rotateX(var(--ty, 0deg)) rotateY(var(--tx, 0deg)) translateY(-3px);
+  }
+  :global(:root[data-hover='tilt']) .art::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.2s;
+    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgb(255 255 255 / 0.32), transparent 55%);
+    mix-blend-mode: soft-light;
+  }
+  :global(:root[data-hover='tilt']) .pc:hover .art::after { opacity: 1; }
+  :global(:root[data-hover='tilt']) .pc:hover .art { box-shadow: 0 14px 30px rgb(0 0 0 / 0.45); }
   .pc:focus-visible { outline: none; }
 </style>

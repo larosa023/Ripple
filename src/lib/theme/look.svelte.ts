@@ -8,13 +8,13 @@ import { FONTS, fontById, PRESETS, presetById, type Palette } from './presets';
 
 export type NavLayout = 'sidebar' | 'rail' | 'icons' | 'top' | 'dock';
 export type CardStyle = 'plain' | 'outlined' | 'elevated' | 'glass' | 'overlay';
-export type HoverEffect = 'lift' | 'zoom' | 'glow' | 'none';
+export type HoverEffect = 'lift' | 'zoom' | 'glow' | 'tilt' | 'none';
 export type ButtonStyle = 'rounded' | 'pill' | 'square';
 export type Density = 'compact' | 'cozy' | 'comfy';
 export type PosterSize = 'small' | 'medium' | 'large' | 'xl';
 export type HeroStyle = 'full' | 'compact' | 'off';
 export type DetailLayout = 'cinematic' | 'classic';
-export type BgAnimation = 'none' | 'aurora' | 'bokeh' | 'waves' | 'ripples';
+export type BgAnimation = 'none' | 'aurora' | 'bokeh' | 'waves' | 'ripples' | 'snow' | 'fireflies';
 
 export interface NavItem {
   id: 'home' | 'discover' | 'search' | 'library' | 'live' | 'calendar' | 'downloads' | 'stats' | 'addons';
@@ -176,7 +176,7 @@ export function normalizeLook(input: Partial<Look>): Look {
 const CHOICES = {
   nav: ['sidebar', 'rail', 'icons', 'top', 'dock'],
   cardStyle: ['plain', 'outlined', 'elevated', 'glass', 'overlay'],
-  hover: ['lift', 'zoom', 'glow', 'none'],
+  hover: ['lift', 'zoom', 'glow', 'tilt', 'none'],
   buttonStyle: ['rounded', 'pill', 'square'],
   density: ['compact', 'cozy', 'comfy'],
   posterSize: ['small', 'medium', 'large', 'xl'],
@@ -184,7 +184,7 @@ const CHOICES = {
   cwStyle: ['wide', 'poster'],
   detailLayout: ['cinematic', 'classic'],
   episodeLayout: ['list', 'grid'],
-  bgAnimation: ['none', 'aurora', 'bokeh', 'waves', 'ripples'],
+  bgAnimation: ['none', 'aurora', 'bokeh', 'waves', 'ripples', 'snow', 'fireflies'],
   seekbar: ['thin', 'thick'],
   playerMenus: ['glass', 'solid'],
   playerControls: ['regular', 'large'],

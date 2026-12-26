@@ -7,7 +7,7 @@ export function confetti(from: Element | null | undefined) {
   const cx = r.left + r.width / 2;
   const cy = r.top + r.height / 2;
   const cv = document.createElement('canvas');
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = 1; // tiny paper bits don't need a sharper canvas, and a full-window 2x canvas costs four times the pixels
   cv.width = innerWidth * dpr;
   cv.height = innerHeight * dpr;
   cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:200';

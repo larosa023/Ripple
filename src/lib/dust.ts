@@ -10,7 +10,7 @@ export function dust(_node: Element, { duration = 520, on = true }: { duration?:
     easing: cubicIn,
     css: (t: number) => {
       const u = 1 - t;
-      return `opacity:${t};filter:blur(${u * 7}px) saturate(${1 - u * 0.8});transform:translate(${u * 34}px,${-u * 18}px) scale(${1 - u * 0.12}) rotate(${u * 4}deg);transform-origin:0 100%`;
+      return `opacity:${t};filter:blur(${u * 4}px);transform:translate(${u * 34}px,${-u * 18}px) scale(${1 - u * 0.12}) rotate(${u * 4}deg);transform-origin:0 100%`;
     },
   };
 }

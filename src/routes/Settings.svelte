@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pill } from '../lib/actions/pill';
+  import HoldButton from '../lib/components/HoldButton.svelte';
   import { onMount } from 'svelte';
   import Icon from '../lib/components/Icon.svelte';
   import Spinner from '../lib/components/Spinner.svelte';
@@ -614,7 +615,7 @@
 
           <div class="group danger-zone">
             <SettingRow title="Reset settings" description="Restore playback, stream and general settings to defaults. Addons, library and your look are kept.">
-              <button class="btn sm danger" onclick={() => confirm('Reset all settings to defaults?') && resetSettings()}>Reset</button>
+              <HoldButton onconfirm={resetSettings} label="Hold to reset all settings to defaults">Hold to reset</HoldButton>
             </SettingRow>
           </div>
 

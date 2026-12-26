@@ -4,6 +4,7 @@
   import Icon from './Icon.svelte';
   import Spinner from './Spinner.svelte';
   import PeerSwarm from './PeerSwarm.svelte';
+  import { decode } from '../actions/decode';
   import PlayPause from './PlayPause.svelte';
   import { look } from '../theme/look.svelte';
   import { untrack } from 'svelte';
@@ -1024,7 +1025,7 @@
       <div class="stats" role="dialog" aria-label="Stats for nerds">
         <div class="sh">Stats for nerds <button class="ctl s" onclick={() => (stats = false)} aria-label="Close"><Icon name="x" size={14} /></button></div>
         <dl>
-          {#each statRows as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}
+          {#each statRows as [k, v], n (k)}<dt>{k}</dt><dd data-v={v} use:decode={n * 45}>{v}</dd>{/each}
         </dl>
       </div>
     {/if}
@@ -1467,6 +1468,10 @@
   .volpill b { min-width: 44px; text-align: right; }
   :global(:root[data-motion='reduce']) .volpill { animation: none; }
   :global(:root[data-motion='reduce']) .vbar i { transition: none; }
+  /* "Spring modal" (animation hub): the shortcuts list springs up from a little below and settles. */
+  .help { animation: help-in 0.42s cubic-bezier(0.2, 1.5, 0.4, 1); }
+  @keyframes help-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 26px)) scale(0.9); } }
+  :global(:root[data-motion='reduce']) .help { animation: none; }
   .help {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(460px, calc(100% - 40px));
     padding: 16px 18px; border-radius: 16px; background: rgb(14 14 18 / 0.94); border: 1px solid rgb(255 255 255 / 0.12); box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);

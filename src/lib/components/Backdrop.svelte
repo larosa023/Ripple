@@ -79,21 +79,59 @@
         }
       } else if (kind === 'ripples') {
         // "Dot grid ripple" (animation hub): a grid of dots with rings spreading out from a point
-        // that wanders slowly around the window.
+        // that wanders slowly around the window. Dots are sorted into 6 brightness levels and each
+        // level is drawn as one shape with one fill: 6 fills a frame instead of one per dot (~1,600).
         const s = t / 1000;
         const X = w / 2 + Math.cos(s * 0.11) * w * 0.3;
         const Y = h / 2 + Math.sin(s * 0.15) * h * 0.28;
         const step = Math.max(6, Math.round(36 * SCALE));
         const fall = 0.45 * m;
+        const LEVELS = 6;
+        const paths = Array.from({ length: LEVELS }, () => new Path2D());
         for (let i = step / 2; i < w; i += step) {
           for (let j = step / 2; j < h; j += step) {
             const d = Math.hypot(i - X, j - Y);
             const q = Math.max(0, Math.sin(d * (0.24 / step) * 6 - s * 1.6)) * Math.exp(-d / fall);
-            ctx!.fillStyle = rgba(q > 0.3 ? c1 : c3, 0.12 + q * 0.4);
-            ctx!.beginPath();
-            ctx!.arc(i, j, 0.5 + q * 2.4 * (step / 9), 0, Math.PI * 2);
-            ctx!.fill();
+            const r = 0.5 + q * 2.4 * (step / 9);
+            const p = paths[Math.min(LEVELS - 1, Math.floor(q * LEVELS))];
+            p.moveTo(i + r, j);
+            p.arc(i, j, r, 0, Math.PI * 2);
           }
+        }
+        for (let k = 0; k < LEVELS; k++) {
+          const q = (k + 0.5) / LEVELS;
+          ctx!.fillStyle = rgba(q > 0.3 ? c1 : c3, 0.12 + q * 0.4);
+          ctx!.fill(paths[k]);
+        }
+      } else if (kind === 'snow') {
+        // "Snowfall" (animation hub): soft flakes drifting down and swaying. Positions come from
+        // the time, so there's nothing to keep between frames. Drawn as one shape per depth layer.
+        const s = t / 1000;
+        for (let layer = 0; layer < 3; layer++) {
+          const z = 0.45 + layer * 0.27;
+          ctx!.beginPath();
+          for (let i = 0; i < 26; i++) {
+            const seed = i * 97 + layer * 31;
+            const fx = ((seed * 0.6180339) % 1 + 1) % 1;
+            const speed = 0.018 + z * 0.03;
+            const fy = ((((seed * 0.7548776) % 1) + s * speed) % 1.08) - 0.04;
+            const x = fx * w + Math.sin(s * 0.5 + seed) * 14 * SCALE * 4 * z;
+            const y = fy * h;
+            const r = (1 + z * 2.4) * SCALE * 4;
+            ctx!.moveTo(x + r, y);
+            ctx!.arc(x, y, r, 0, Math.PI * 2);
+          }
+          ctx!.fillStyle = `rgba(255,255,255,${0.12 + z * 0.22})`;
+          ctx!.fill();
+        }
+      } else if (kind === 'fireflies') {
+        // "Fireflies" (animation hub): small glows in the accent color wandering and pulsing slowly.
+        const s = t / 1000;
+        for (let i = 0; i < 18; i++) {
+          const x = (0.5 + 0.45 * Math.sin(s * (0.05 + (i % 5) * 0.012) + i * 1.9)) * w;
+          const y = (0.5 + 0.42 * Math.sin(s * (0.04 + (i % 7) * 0.01) + i * 2.7)) * h;
+          const pulse = 0.5 + 0.5 * Math.sin(s * (0.8 + (i % 4) * 0.25) + i);
+          glow(x, y, (10 + (i % 3) * 4) * SCALE * 4 * (0.7 + pulse * 0.5), i % 3 ? c1 : c3, 0.12 + pulse * 0.4);
         }
       } else {
         for (let i = 0; i < 14; i++) {
@@ -123,7 +161,10 @@
     }
 
     draw(performance.now());
-    if (!still) timer = setInterval(tick, 83);
+    // Glows drift a few pixels a second, so ~12 fps is plenty. Things that travel across the
+    // window (waves, dots, snow, fireflies) get ~24 fps so they glide instead of stepping.
+    const every = kind === 'aurora' || kind === 'bokeh' ? 83 : 42;
+    if (!still) timer = setInterval(tick, every);
     const onResize = () => {
       size();
       draw(performance.now());

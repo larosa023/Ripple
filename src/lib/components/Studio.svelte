@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pill } from '../actions/pill';
+  import HoldButton from './HoldButton.svelte';
   import Icon from './Icon.svelte';
   import Switch from './Switch.svelte';
   import { NAV_META } from './Nav.svelte';
@@ -247,7 +248,7 @@
       <h3>Background</h3>
       <div class="opt"><span>Effect</span>
         <div class="seg" use:pill>
-          {#each [['none', 'None'], ['aurora', 'Aurora'], ['bokeh', 'Bokeh'], ['waves', 'Waves'], ['ripples', 'Ripples']] as [v, l] (v)}
+          {#each [['none', 'None'], ['aurora', 'Aurora'], ['bokeh', 'Bokeh'], ['waves', 'Waves'], ['ripples', 'Ripples'], ['snow', 'Snow'], ['fireflies', 'Fireflies']] as [v, l] (v)}
             <button class:on={look.bgAnimation === v} onclick={() => (look.bgAnimation = v as typeof look.bgAnimation)}>{l}</button>
           {/each}
         </div>
@@ -321,7 +322,7 @@
       </div>
       <div class="opt"><span>Hover</span>
         <div class="seg" use:pill>
-          {#each [['lift', 'Lift'], ['zoom', 'Zoom'], ['glow', 'Glow'], ['none', 'None']] as [v, l] (v)}
+          {#each [['lift', 'Lift'], ['zoom', 'Zoom'], ['glow', 'Glow'], ['tilt', 'Tilt'], ['none', 'None']] as [v, l] (v)}
             <button class:on={look.hover === v} onclick={() => (look.hover = v as typeof look.hover)}>{l}</button>
           {/each}
         </div>
@@ -522,7 +523,7 @@
         <p class="small faint">Attributes on <code>&lt;html&gt;</code></p>
         <pre>[data-nav="sidebar|rail|icons|top|dock"]
 [data-card="plain|outlined|elevated|glass|overlay"]
-[data-hover="lift|zoom|glow|none"]
+[data-hover="lift|zoom|glow|tilt|none"]
 [data-light="1"]  (light themes)
 [data-seekbar="thin|thick"]  [data-pmenu="glass|solid"]
 [data-scroll="normal|thin|hidden"]</pre>
@@ -562,7 +563,7 @@
         <input type="file" accept=".ripplestyle,.json,application/json" hidden bind:this={importInput} onchange={importTheme} />
       </div>
       <div class="row gap">
-        <button class="btn sm danger" onclick={() => confirm('Reset every appearance setting to default?') && resetLook()}>Reset to default look</button>
+        <HoldButton onconfirm={resetLook} label="Hold to reset every appearance setting to default">Hold to reset look</HoldButton>
       </div>
     {/if}
   </div>
