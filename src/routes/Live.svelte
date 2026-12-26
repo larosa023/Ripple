@@ -327,7 +327,7 @@
                 <span>{c.name.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().slice(0, 2).toUpperCase()}</span>
               </div>
               <div class="main">
-                <div class="name">{#if playing}<i class="dot" aria-label="Playing"></i>{/if}{c.name}</div>
+                <div class="name">{#if playing}<span class="eqbars" role="img" aria-label="Playing"><i></i><i></i><i></i><i></i></span>{/if}{c.name}</div>
                 {#if nn.now}
                   <div class="prog" title={nn.now.d ?? nn.now.t}>
                     <span class="pt">{nn.now.t}</span>
@@ -483,13 +483,20 @@
   }
   .row:hover, .row:focus-visible { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: var(--bg-3); outline: none; }
   .row.playing { border-color: var(--accent); }
+  /* "Wave bars" (animation hub): the channel that's playing shows little moving level bars. */
+  .eqbars { display: inline-flex; align-items: flex-end; gap: 2px; width: 14px; height: 12px; margin-right: 7px; vertical-align: -1px; }
+  .eqbars i { flex: 1; height: 100%; border-radius: 1px; background: var(--accent); transform-origin: 50% 100%; animation: eqbar 0.9s ease-in-out infinite; }
+  .eqbars i:nth-child(2) { animation-delay: -0.3s; animation-duration: 0.7s; }
+  .eqbars i:nth-child(3) { animation-delay: -0.5s; animation-duration: 1.1s; }
+  .eqbars i:nth-child(4) { animation-delay: -0.15s; animation-duration: 0.8s; }
+  @keyframes eqbar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+  :global(:root[data-motion='reduce']) .eqbars i { animation: none; transform: scaleY(0.7); }
   .row.ghost { height: 66px; cursor: default; }
   .logo { position: relative; width: 74px; height: 48px; flex-shrink: 0; border-radius: 8px; background: var(--bg-3); display: grid; place-items: center; overflow: hidden; }
   .logo span { font: 800 15px var(--font-display); color: var(--text-3); letter-spacing: 0.02em; }
   .logo img { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); object-fit: contain; background: var(--bg-3); }
   .main { flex: 1; min-width: 0; }
   .name { font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 7px; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
   .prog { font-size: 12.5px; color: var(--text-2); margin-top: 2px; display: flex; gap: 8px; white-space: nowrap; overflow: hidden; }
   .pt { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .prog .faint { flex-shrink: 0; }

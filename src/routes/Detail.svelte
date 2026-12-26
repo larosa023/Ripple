@@ -1,5 +1,6 @@
 <script lang="ts">
   import { sharpen } from '../lib/actions/sharpen';
+  import { confetti } from '../lib/confetti';
   import { flyToLibrary } from '../lib/fly';
   import { openTrailer } from '../lib/trailer.svelte';
   import { scoresFor, type Scores } from '../lib/omdb';
@@ -30,6 +31,14 @@
   const id = $derived(router.route.params[1] ?? '');
 
   // "Drawn check" (animation hub): marking an episode watched draws its check and rings it.
+  const riseWords = $derived.by(() => {
+    let start = 0;
+    return (meta?.name ?? '').split(' ').map((word) => {
+      const w = { chars: [...word], start };
+      start += w.chars.length + 1;
+      return w;
+    });
+  });
   let justSeen = $state('');
   let seenTimer: ReturnType<typeof setTimeout> | undefined;
   function tickSeen(id: string) {
@@ -190,7 +199,11 @@
         {
           label: seasonDone ? `Mark ${season === 0 ? 'specials' : `season ${season}`} unwatched` : `Mark ${season === 0 ? 'specials' : `season ${season}`} watched`,
           icon: 'list',
-          run: () => setWatched(seasonReleased.map((x) => x.id), !seasonDone),
+          run: () => {
+            const done = !seasonDone;
+            setWatched(seasonReleased.map((x) => x.id), done);
+            if (done) confetti(document.querySelector('.season-mark') ?? document.querySelector('.episodes'));
+          },
         },
       ],
       epLabel(v),
@@ -321,7 +334,8 @@
           {#if logoOf(meta) && !logoFailed}
             <img class="logo" src={logoOf(meta)} alt={meta.name} onerror={() => (logoFailed = true)} />
           {:else}
-            <h1>{meta.name}</h1>
+            <!-- "Letter rise" (animation hub): a title without a logo rises in letter by letter. -->
+            <h1 class="rise" aria-label={meta.name}>{#each riseWords as w, wi (wi)}{#if wi} {/if}<span class="w" aria-hidden="true">{#each w.chars as ch, ci (ci)}<span style:--k={Math.min(w.start + ci, 40)}>{ch}</span>{/each}</span>{/each}</h1>
           {/if}
 
           <div class="facts">
@@ -344,7 +358,7 @@
 
           <div class="actions">
             {#if playTarget}
-              <button class="play" onclick={() => openSources(playTarget!)}>
+              <button class="play" data-ripple onclick={() => openSources(playTarget!)}>
                 <Icon name="play" size={16} fill />{playTarget.text}
               </button>
             {/if}
@@ -394,7 +408,7 @@
               </select>
             {/if}
             {#if (epView === 'list' || !ratings) && seasonReleased.length}
-              <button class="btn sm ghost season-mark" onclick={() => setWatched(seasonReleased.map((x) => x.id), !seasonDone)} title="Right-click an episode for more options">
+              <button class="btn sm ghost season-mark" onclick={(e) => { const done = !seasonDone; setWatched(seasonReleased.map((x) => x.id), done); if (done) confetti(e.currentTarget); }} title="Right-click an episode for more options">
                 <Icon name={seasonDone ? 'eye' : 'check'} size={14} />{seasonDone ? 'Mark season unwatched' : 'Mark season watched'}
               </button>
             {/if}
@@ -433,11 +447,14 @@
               <span class="src">Ratings from TMDB</span>
             </div>
           {:else}
+          <!-- "Staggered list" (animation hub): switching season brings its episodes in one after another. -->
+          {#key season}
           <div class="episodes" class:grid={look.episodeLayout === 'grid'}>
-            {#each episodes as v (v.id)}
+            {#each episodes as v, n (v.id)}
               {@const rp = library.progress?.[v.id]}
               <div
                 class="ep"
+                style:--n={Math.min(n, 14)}
                 class:dim={unreleased(v)}
                 role="button"
                 tabindex="0"
@@ -474,6 +491,7 @@
               </div>
             {/each}
           </div>
+          {/key}
           {/if}
         </section>
       {/if}
@@ -715,6 +733,29 @@
     font-size: 10px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; background: var(--accent); color: var(--on-accent);
   }
   .season-mark { margin-left: auto; }
+  .ep { animation: ep-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; animation-delay: calc(var(--n) * 40ms); }
+  @keyframes ep-in { from { opacity: 0; transform: translateY(14px); } }
+  .rise .w { display: inline-block; white-space: nowrap; }
+  .rise .w span { display: inline-block; animation: letter-rise 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; animation-delay: calc(var(--k) * 28ms); }
+  @keyframes letter-rise { from { opacity: 0; transform: translateY(0.5em) rotate(6deg); } }
+  /* "Text shine" (animation hub): the Up next / Resume badge has a light sweep across it now and then. */
+  .upnext { position: relative; overflow: hidden; }
+  .upnext::after {
+    content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+    transform: translateX(-120%); animation: badge-shine 3.2s ease-in-out 0.6s infinite;
+  }
+  @keyframes badge-shine { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
+  .play { position: relative; }
+  .play::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; opacity: 0;
+    background: conic-gradient(from var(--trace), transparent 0 62%, var(--accent) 80%, transparent 96%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    transition: opacity 0.25s;
+  }
+  .play:hover::before { opacity: 1; animation: trace-run 1.6s linear infinite; }
+  @keyframes trace-run { to { --trace: 360deg; } }
+  :global(:root[data-motion='reduce']) .ep, :global(:root[data-motion='reduce']) .rise .w span, :global(:root[data-motion='reduce']) .upnext::after, :global(:root[data-motion='reduce']) .play:hover::before { animation: none; }
+  :global(:root[data-motion='reduce']) .upnext::after { display: none; }
   .ep-date { font-size: 12.5px; color: var(--text-3); margin-top: 1px; }
   .ep-desc { font-size: 13px; color: var(--text-2); margin-top: 5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .seen.on { color: var(--ok); }

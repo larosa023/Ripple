@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { startPressRipples } from './lib/press';
   import Backdrop from './lib/components/Backdrop.svelte';
   import Nav from './lib/components/Nav.svelte';
   import Studio from './lib/components/Studio.svelte';
@@ -83,6 +84,7 @@
   onMount(startDownloads);
   onMount(startAutoDownloads);
   onMount(startStats);
+  onMount(startPressRipples);
 
   onMount(() => {
     if (!location.hash && settings.startPage !== 'home') go(settings.startPage);

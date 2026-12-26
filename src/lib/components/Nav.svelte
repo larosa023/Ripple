@@ -37,6 +37,8 @@
       <circle cx="16" cy="16" r="4" fill="var(--accent)" />
       <circle cx="16" cy="16" r="9" fill="none" stroke="var(--accent)" stroke-width="2" opacity="0.6" />
       <circle cx="16" cy="16" r="14" fill="none" stroke="var(--accent)" stroke-width="2" opacity="0.3" />
+      <!-- "Ripple" logo wave: a ring rolls out from the middle when Ripple opens, and on hover. -->
+      <circle class="wave" cx="16" cy="16" r="4" fill="none" stroke="var(--accent)" stroke-width="2" />
     </svg>
     {#if look.nav === 'sidebar' || look.nav === 'top'}<span class="word">Ripple</span>{/if}
   </a>
@@ -74,6 +76,10 @@
 <style>
   .nav { display: flex; flex-shrink: 0; z-index: 20; }
   .brand { display: flex; align-items: center; gap: 10px; color: var(--text); }
+  .wave { transform-box: fill-box; transform-origin: center; opacity: 0; animation: brand-wave 1.3s ease-out 0.2s 2; }
+  .brand:hover .wave { animation: brand-wave 1.3s ease-out infinite; }
+  @keyframes brand-wave { from { transform: scale(1); opacity: 0.9; } to { transform: scale(4); opacity: 0; } }
+  :global(:root[data-motion='reduce']) .wave { animation: none; }
   .word { font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
   .items, .end { display: flex; gap: 4px; }
   .count {
