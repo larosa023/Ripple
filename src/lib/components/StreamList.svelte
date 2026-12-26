@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CopyMark from './CopyMark.svelte';
   import { clearCache, getStreams } from '../stremio/client';
   import { describe, filterAndSort, playableUrl, quality, tags, type StreamSort } from '../stremio/streams';
   import { dragScroll } from '../actions/dragScroll';
@@ -150,7 +151,15 @@
     const url = playableUrl(s, settings.streamingServer) ?? s.externalUrl;
     if (!url) return;
     await navigator.clipboard.writeText(url);
+    flashCopied(s);
     toast('Stream link copied', 'success', 1800);
+  }
+  let copied: SourcedStream | null = $state.raw(null);
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  function flashCopied(s: SourcedStream) {
+    copied = s;
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => (copied = null), 1400);
   }
 
   const sorts: { id: StreamSort; label: string }[] = [
@@ -245,7 +254,7 @@
                 onclick={(e) => { e.stopPropagation(); void startDownload(s, meta, videoId, label); }}
               ><Icon name="download" size={15} /></button>
             {/if}
-            <button class="icon-btn" title="Copy link" onclick={(e) => { e.stopPropagation(); copy(s); }}><Icon name="copy" size={15} /></button>
+            <button class="icon-btn" title="Copy link" onclick={(e) => { e.stopPropagation(); copy(s); }}><CopyMark done={copied === s} size={15} /></button>
             <span class="play"><Icon name="play" size={14} fill /></span>
           </div>
         </div>

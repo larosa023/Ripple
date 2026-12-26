@@ -370,9 +370,16 @@
   }
 
   // ---------- screenshot ----------
+  // "Aperture" (animation hub): a screenshot closes and opens a shutter over the picture with a flash.
+  let shutter = $state(0);
+  function shoot() {
+    if (look.reduceMotion) return;
+    shutter++;
+  }
   async function snap() {
     try {
       const file = await screenshot();
+      shoot();
       toast(file ? `Screenshot saved: ${file.split(/[\\/]/).pop()}` : 'Screenshot saved to Pictures › Ripple', 'success', 2500);
     } catch (e) {
       toast(errorText(e), 'error', 4000);
@@ -873,6 +880,7 @@
     {#if loading}
       <div class="center">{#if playback.source?.torrent && tstat && !look.reduceMotion}<PeerSwarm peers={tstat.peers} speed={tstat.downloadSpeed} color="var(--player-accent)" />{/if}<Spinner size={46} color="var(--player-accent)" track="rgb(255 255 255 / 0.2)" />{#if playback.cachePct > 0 && playback.cachePct < 100}<span>{playback.cachePct}%</span>{/if}{#if playback.source?.torrent && tstat}<span class="peers">{tstat.peers ? `${tstat.peers} ${tstat.peers === 1 ? 'peer' : 'peers'} · ${fmtRate(tstat.downloadSpeed)}` : 'Looking for peers…'}</span>{/if}</div>
     {/if}
+    {#key shutter}{#if shutter}<div class="shutter" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">{#each [0, 1, 2, 3, 4, 5] as i (i)}<path style:--a="{i * 60}deg" d="M50 50 L50 -40 L150 10 Z" />{/each}</svg></div>{/if}{/key}
     {#if flash}
       <div class="center flash" aria-hidden="true">
         <Icon name={flash === 'play' ? 'play' : flash === 'pause' ? 'pause' : flash === 'back' ? 'back10' : 'fwd10'} size={34} fill={flash === 'play' || flash === 'pause'} />
@@ -1407,7 +1415,11 @@
     position: absolute; bottom: 24px; transform: translateX(-50%); padding: 3px 7px; border-radius: 6px;
     background: rgb(0 0 0 / 0.85); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none;
     display: flex; flex-direction: column; align-items: center; white-space: nowrap;
+    /* "Tooltip pop" (animation hub): the seek preview springs up from the bar when you hover it. */
+    transform-origin: 50% 100%; animation: tip-pop 0.26s cubic-bezier(0.2, 1.6, 0.4, 1);
   }
+  @keyframes tip-pop { from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.82); } }
+  :global(:root[data-motion='reduce']) .tip { animation: none; }
   .tchap { font-weight: 700; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
   .tip.withthumb { padding: 4px 4px 6px; border-radius: 12px; gap: 4px; background: rgb(10 11 15 / 0.92); box-shadow: 0 12px 34px rgb(0 0 0 / 0.5); border: 1px solid rgb(255 255 255 / 0.1); }
   .tip.withthumb .tchap { max-width: 180px; padding: 0 4px; }
@@ -1669,6 +1681,15 @@
   .mini-bar div { height: 100%; background: var(--player-accent); }
   .none { padding: 6px 10px 8px; font-size: 12.5px; color: rgb(255 255 255 / 0.6); line-height: 1.45; }
 
+  .shutter { position: absolute; inset: 0; z-index: 4; pointer-events: none; animation: shot-flash 0.55s ease-out forwards; }
+  .shutter svg { width: 100%; height: 100%; }
+  .shutter path { fill: rgb(0 0 0 / 0.85); transform-origin: 50px 50px; animation: shot-blade 0.5s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+  @keyframes shot-blade {
+    0% { transform: rotate(var(--a)) translateY(-70px); }
+    40% { transform: rotate(calc(var(--a) + 30deg)) translateY(0); }
+    100% { transform: rotate(var(--a)) translateY(-70px); }
+  }
+  @keyframes shot-flash { 0%, 38% { background: transparent; } 45% { background: rgb(255 255 255 / 0.55); } 100% { background: transparent; } }
   .center {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column;
     align-items: center; gap: 10px; pointer-events: none; font-size: 13px; font-weight: 600; text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);

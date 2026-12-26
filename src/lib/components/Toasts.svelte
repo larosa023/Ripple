@@ -20,6 +20,8 @@
     >
       <span>{t.text}</span>
       {#if t.action}
+        <!-- "Undo countdown" (animation hub): a ring runs down for the time left to undo. -->
+        <svg class="ring" viewBox="0 0 36 36" aria-hidden="true" style:--life="{t.ms}ms"><circle cx="18" cy="18" r="14" /><circle class="m" cx="18" cy="18" r="14" pathLength="100" /></svg>
         <button class="btn primary sm" onclick={() => { const a = t.action!; dismiss(t.id); a.run(); }}>{t.action.label}</button>
       {/if}
     </div>
@@ -38,6 +40,11 @@
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); max-width: 420px; font-size: 13px;
   }
   .has-action { pointer-events: auto; padding-right: 8px; }
+  .ring { width: 20px; height: 20px; flex-shrink: 0; margin-left: auto; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke: var(--line); stroke-width: 4; }
+  .ring .m { stroke: var(--accent); stroke-dasharray: 100; stroke-linecap: round; animation: undo-run var(--life) linear forwards; }
+  @keyframes undo-run { to { stroke-dashoffset: 100; } }
+  :global(:root[data-motion='reduce']) .ring { display: none; }
   .error { border-color: var(--danger); }
   .success { border-color: var(--ok); }
 </style>

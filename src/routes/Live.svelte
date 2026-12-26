@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pill } from '../lib/actions/pill';
+  import { shake } from '../lib/shake';
   import { clockTime } from '../lib/stores/settings.svelte';
   // Live TV: channels from your M3U playlists, grouped, searchable, with what's on now.
   import Icon from '../lib/components/Icon.svelte';
@@ -102,11 +103,13 @@
       resetForm();
       manage = false;
     } catch (err) {
+      shake(addFormEl);
       toast((err as Error).message, 'error', 7000);
     } finally {
       adding = false;
     }
   }
+  let addFormEl: HTMLFormElement | undefined = $state();
 
   function hostOf(u: string): string {
     try {
@@ -407,7 +410,7 @@
 {/if}
 
 {#snippet addForm()}
-  <form class="add" onsubmit={add}>
+  <form class="add" onsubmit={add} bind:this={addFormEl}>
     <div class="seg" use:pill role="tablist">
       <button type="button" class:on={mode === 'url'} onclick={() => (mode = 'url')}>Link</button>
       <button type="button" class:on={mode === 'file'} onclick={() => (mode = 'file')}>File</button>

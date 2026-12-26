@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { dust } from '../lib/dust';
+  import { look } from '../lib/theme/look.svelte';
+  import { flip } from 'svelte/animate';
+  import { cubicOut } from 'svelte/easing';
   import Icon from '../lib/components/Icon.svelte';
   import EmptyBox from '../lib/components/EmptyBox.svelte';
   import {
@@ -54,6 +58,8 @@
   }
 
   let confirm = $state('');
+  /** Downloads you deleted, so only those leave with the dust effect (a finished one just moves). */
+  const gone = new Set<string>();
   function remove(d: Download) {
     if (confirm !== d.id) {
       confirm = d.id;
@@ -61,6 +67,7 @@
       return;
     }
     confirm = '';
+    gone.add(d.id);
     void removeDownload(d, true);
   }
   const detailHref = (d: Download) => href('detail', d.metaType, d.metaId);
@@ -90,7 +97,7 @@
       <h2>In progress <span class="faint">{active.length}</span></h2>
       <div class="list">
         {#each active as d (d.id)}
-          <div class="row" class:err={d.status === 'error'}>
+          <div class="row" class:err={d.status === 'error'} out:dust={{ on: gone.has(d.id) }} animate:flip={{ duration: look.reduceMotion ? 0 : 320, easing: cubicOut }}>
             <a class="art" href={detailHref(d)} style:background-image={d.poster ? `url("${d.poster}")` : undefined} aria-label={d.title}></a>
             <div class="body">
               <div class="t"><b>{d.title}</b>{#if d.subtitle}<span>{d.subtitle}</span>{/if}</div>
@@ -118,7 +125,7 @@
       <h2>Ready to watch <span class="faint">{ready.length}</span></h2>
       <div class="grid">
         {#each ready as d (d.id)}
-          <div class="card">
+          <div class="card" out:dust={{ on: gone.has(d.id) }} animate:flip={{ duration: look.reduceMotion ? 0 : 320, easing: cubicOut }}>
             <button class="poster" onclick={() => playDownload(d)} style:background-image={d.poster ? `url("${d.poster}")` : undefined} aria-label="Play {d.subtitle || d.title}">
               <span class="pplay"><Icon name="play" size={22} fill /></span>
               {#if isWatched(d.videoId)}<span class="seen"><Icon name="check" size={12} stroke={3} />Watched</span>{/if}

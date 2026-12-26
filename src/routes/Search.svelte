@@ -13,6 +13,7 @@
   import { hasTmdb, searchPeople, type PersonHit } from '../lib/tmdb';
   import { href } from '../lib/stores/router.svelte';
   import { load, save } from '../lib/stores/persist';
+  import { look } from '../lib/theme/look.svelte';
 
   // Recent searches, newest first.
   let recent = $state<string[]>(load<string[]>('recentSearches', []));
@@ -36,6 +37,39 @@
   let input = $state(router.route.query.get('q') ?? '');
   let groups: Group[] = $state([]);
   let pending = $state(0);
+  // "Typewriter" (animation hub): while the box is empty, the hint types out a few things to try,
+  // erases them and types the next. With Reduce motion it's a plain placeholder.
+  const PLACEHOLDER = 'Search movies, series, channels…';
+  const HINTS = [PLACEHOLDER, 'Try a title, like Dune', 'Or a person, like Zendaya', 'Or a Live TV channel'];
+  let hint = $state(PLACEHOLDER);
+  const typing = $derived(!look.reduceMotion && !input);
+  $effect(() => {
+    if (!typing) return;
+    let k = 0;
+    let n = PLACEHOLDER.length;
+    let dir = -1;
+    let wait = 60; // show the normal hint for a few seconds first
+    let id: ReturnType<typeof setTimeout>;
+    hint = PLACEHOLDER;
+    const step = () => {
+      if (wait > 0) wait--;
+      else {
+        n += dir;
+        hint = HINTS[k].slice(0, n);
+        if (dir > 0 && n >= HINTS[k].length) {
+          dir = -1;
+          wait = k === 0 ? 60 : 34;
+        } else if (n <= 0) {
+          dir = 1;
+          k = (k + 1) % HINTS.length;
+          wait = 6;
+        }
+      }
+      id = setTimeout(step, dir > 0 ? 55 : 22);
+    };
+    id = setTimeout(step, 55);
+    return () => clearTimeout(id);
+  });
   let inputEl: HTMLInputElement;
   let timer: ReturnType<typeof setTimeout>;
   let token = 0;
@@ -121,9 +155,11 @@
       bind:this={inputEl}
       bind:value={input}
       oninput={onInput}
-      placeholder="Search movies, series, channels…"
+      placeholder={typing ? '' : PLACEHOLDER}
+      aria-label="Search"
       spellcheck="false"
     />
+    {#if typing}<span class="hint" aria-hidden="true">{hint}<i></i></span>{/if}
     {#if pending > 0}<Spinner size={18} />{/if}
   </div>
 
@@ -177,7 +213,14 @@
     border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); color: var(--text-2);
   }
   .bar:focus-within { border-color: var(--accent); }
+  .bar { position: relative; }
   .bar input { flex: 1; border: 0; background: none; outline: none; font-size: 17px; color: var(--text); }
+  .hint {
+    position: absolute; left: 50px; top: 50%; transform: translateY(-50%); pointer-events: none;
+    font-size: 17px; color: var(--text-3); white-space: pre; overflow: hidden; max-width: calc(100% - 100px);
+  }
+  .hint i { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -0.18em; background: var(--accent); animation: caret 1s steps(2, jump-none) infinite; }
+  @keyframes caret { 50%, 100% { opacity: 0; } }
   section { margin-bottom: 26px; }
   h2 { font-size: 16px; margin: 0 0 12px; }
   h2 span { font-size: 12px; font-weight: 500; margin-left: 6px; }

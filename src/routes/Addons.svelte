@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { pill } from '../lib/actions/pill';
+  import { shake } from '../lib/shake';
   import Icon from '../lib/components/Icon.svelte';
   import PlugIn from '../lib/components/PlugIn.svelte';
+  import CopyMark from '../lib/components/CopyMark.svelte';
   import { fetchAddonCollection, login, logout } from '../lib/stremio/account';
   import { configureUrl, clearCache, getAddonCatalog, type DirectoryAddon } from '../lib/stremio/client';
   import { CINEMETA_URL } from '../lib/stores/addons.svelte';
@@ -25,6 +28,13 @@
   import { toast } from '../lib/stores/toast.svelte';
 
   let url = $state('');
+  let copiedUrl = $state('');
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  function flashCopied(u: string) {
+    copiedUrl = u;
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => (copiedUrl = ''), 1400);
+  }
   let installing = $state(false);
   let refreshing = $state(false);
   let showImport = $state(false);
@@ -142,11 +152,13 @@
       url = '';
       clearCache();
     } catch (err) {
+      shake(installForm);
       toast(`Couldn't install: ${(err as Error).message}`, 'error', 6000);
     } finally {
       installing = false;
     }
   }
+  let installForm: HTMLFormElement | undefined = $state();
 
   async function refresh() {
     refreshing = true;
@@ -208,7 +220,7 @@
     </div>
   </div>
 
-  <div class="tabs" role="tablist">
+  <div class="tabs" use:pill role="tablist">
     <button class="tab" class:active={tab === 'installed'} onclick={() => (tab = 'installed')}>Installed <b>{addons.list.length}</b></button>
     <button class="tab" class:active={tab === 'explore'} onclick={() => (tab = 'explore')}>Explore</button>
   </div>
@@ -263,7 +275,7 @@
     {/if}
   {:else}
 
-  <form class="install card" onsubmit={install}>
+  <form class="install card" onsubmit={install} bind:this={installForm}>
     <Icon name="link" size={18} />
     <input class="bare" bind:value={url} placeholder="Paste an addon URL (https://…/manifest.json or stremio://…)" spellcheck="false" />
     <button class="btn primary" disabled={installing || !url.trim()}>{installing ? 'Installing…' : 'Install'}</button>
@@ -328,8 +340,8 @@
           {#if a.manifest.behaviorHints?.configurable}
             <button class="icon-btn" title="Configure" onclick={() => openExternal(configureUrl(a))}><Icon name="gear" size={16} /></button>
           {/if}
-          <button class="icon-btn" title="Copy manifest URL" onclick={() => navigator.clipboard.writeText(a.transportUrl).then(() => toast('Copied', 'success', 1500))}>
-            <Icon name="copy" size={16} />
+          <button class="icon-btn" title="Copy manifest URL" onclick={() => navigator.clipboard.writeText(a.transportUrl).then(() => { flashCopied(a.transportUrl); toast('Copied', 'success', 1500); })}>
+            <CopyMark done={copiedUrl === a.transportUrl} size={16} />
           </button>
           <label class="switch" title={a.enabled ? 'Disable' : 'Enable'}>
             <input type="checkbox" checked={a.enabled} onchange={() => toggleAddon(a.transportUrl)} />
@@ -378,12 +390,17 @@
   .switch { position: relative; width: 38px; height: 22px; margin: 0 6px; cursor: pointer; }
   .switch input { opacity: 0; width: 0; height: 0; }
   .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 11px; transition: background var(--dur); }
+  /* "Stretch toggle", same as the Settings switches. */
   .switch span::after {
-    content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
-    transition: transform var(--dur) var(--ease);
+    content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; right: 19px; border-radius: 8px; background: #fff;
+    transition: right 0.36s cubic-bezier(0.5, 0, 0.1, 1), left 0.2s cubic-bezier(0.3, 0.8, 0.3, 1);
   }
   .switch input:checked + span { background: var(--accent); }
-  .switch input:checked + span::after { transform: translateX(16px); }
+  .switch input:checked + span::after {
+    left: 19px; right: 3px;
+    transition: left 0.36s cubic-bezier(0.5, 0, 0.1, 1), right 0.2s cubic-bezier(0.3, 0.8, 0.3, 1);
+  }
+  :global(:root[data-motion='reduce']) .switch span::after { transition: none; }
   .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
   .tip { font-size: 12.5px; margin-top: 18px; max-width: 80ch; }
   .tabs { display: inline-flex; gap: 4px; background: var(--bg-2); border: 1px solid var(--line); padding: 3px; border-radius: 10px; margin-bottom: 16px; }
