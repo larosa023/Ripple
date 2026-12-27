@@ -25,6 +25,7 @@
   import { startDownloads } from './lib/downloads.svelte';
   import { startAutoDownloads } from './lib/autodl.svelte';
   import { startStats } from './lib/stats.svelte';
+  import { startSubSync } from './lib/subsync.svelte';
   import TrailerModal from './lib/components/TrailerModal.svelte';
   import type { Component } from 'svelte';
   import Detail from './routes/Detail.svelte';
@@ -84,6 +85,7 @@
   onMount(startDownloads);
   onMount(startAutoDownloads);
   onMount(startStats);
+  onMount(startSubSync);
   onMount(startPressRipples);
 
   onMount(() => {

@@ -104,6 +104,9 @@ pub struct EmbedRequest {
     pub live: bool,
     #[serde(default)]
     pub screenshot_dir: Option<String>,
+    /// Measure dialogue loudness for subtitle auto-sync (see subsync.rs).
+    #[serde(default)]
+    pub sub_sync: bool,
 }
 
 /// mpv options for request headers. User-Agent and Referer have their own options; ffmpeg would
@@ -151,6 +154,11 @@ fn send_quit() {
 }
 
 fn stop_current() {
+    stop_child();
+    crate::subsync::end();
+}
+
+fn stop_child() {
     // Take the child out first so the lock is never held while waiting on a process.
     let child = PLAYER.lock().ok().and_then(|mut p| p.take());
     if let Some((_, mut child)) = child {
@@ -255,11 +263,24 @@ fn spawn_mpv(req: &EmbedRequest, platform_args: &[String]) -> Result<(Conn, u64)
     }
     args.push("--screenshot-template=Ripple %tY-%tm-%td %tH.%tM.%tS %n".into());
     args.push("--screenshot-format=png".into());
+    // Subtitle auto-sync: one extra filter logs loudness into a file in Ripple's temp folder
+    // (mpv runs inside that folder so the filter can use a plain relative file name).
+    let sync_dir = if req.sub_sync && !req.live {
+        crate::subsync::begin(session).map(|(dir, name)| {
+            args.push(crate::subsync::filter_arg(&name));
+            dir
+        })
+    } else {
+        None
+    };
     args.push("--".into());
     args.push(req.url.clone());
 
     let mut cmd = Command::new(&exe);
     cmd.args(&args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    if let Some(dir) = &sync_dir {
+        cmd.current_dir(dir);
+    }
     hide_console(&mut cmd);
     if !current() {
         return Err(CANCELLED.into()); // closed while we were finding mpv
@@ -488,6 +509,7 @@ mod tests {
             volume: Some(80.0),
             live: true,
             screenshot_dir: None,
+            sub_sync: false,
         };
         let headless = ["--vo=null".to_string(), "--ao=null".to_string()];
         let (conn, session) = spawn_mpv(&req, &headless).expect("mpv should accept every option");
@@ -575,6 +597,7 @@ mod tests {
             volume: Some(0.0),
             live: false,
             screenshot_dir: None,
+            sub_sync: false,
         };
         let headless = ["--vo=null".to_string(), "--ao=null".to_string()];
         let first_events: Arc<StdMutex<Vec<String>>> = Arc::default();

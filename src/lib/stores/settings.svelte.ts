@@ -104,6 +104,8 @@ export interface Settings {
   subBold: boolean;
   /** Background opacity for the Box style, 0..1. */
   subBack: number;
+  /** Line addon subtitles up with the dialogue automatically while you watch. */
+  subAutoSync: boolean;
   /** Apply the style to styled (ASS) subtitles too; can break anime signs. */
   subOverride: boolean;
   // Streams
@@ -177,6 +179,7 @@ export const DEFAULT_SETTINGS: Settings = {
   subPos: 100,
   subBold: false,
   subBack: 0.7,
+  subAutoSync: true,
   subOverride: false,
   streamSort: 'quality',
   hideCam: true,

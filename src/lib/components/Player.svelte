@@ -7,6 +7,7 @@
   import { decode } from '../actions/decode';
   import PlayPause from './PlayPause.svelte';
   import { look } from '../theme/look.svelte';
+  import { markManualSync, resumeAutoSync, subSync } from '../subsync.svelte';
   import { untrack } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import WindowControls from './WindowControls.svelte';
@@ -701,6 +702,7 @@
     } else if (k === 'z' || k === 'Z' || k === 'x' || k === 'X') {
       handled();
       setSubDelay(playback.subDelay + (k.toLowerCase() === 'x' ? 0.1 : -0.1));
+      markManualSync();
     } else if (k === 'a' || k === 'A') {
       handled();
       toast(`Picture: ${ASPECT_LABEL[cycleAspect()]}`, 'info', 1200);
@@ -804,6 +806,11 @@
       off?.();
     };
   });
+  // Changing the subtitle timing yourself pauses auto-sync for this subtitle track.
+  function nudgeSubs(seconds: number) {
+    setSubDelay(seconds);
+    markManualSync();
+  }
   function toggleOnTop() {
     settings.onTop = !settings.onTop;
     toast(settings.onTop ? 'Always on top: on' : 'Always on top: off', 'info', 1400);
@@ -1248,10 +1255,26 @@
                   </div>
                   <div class="step" title="Show subtitles earlier or later (Z / X)">
                     <span>Sync</span>
-                    <button onclick={() => setSubDelay(playback.subDelay - 0.1)} aria-label="Subtitles earlier">−</button>
+                    <button onclick={() => nudgeSubs(playback.subDelay - 0.1)} aria-label="Subtitles earlier">−</button>
                     <b class:off={playback.subDelay !== 0}>{playback.subDelay > 0 ? '+' : ''}{playback.subDelay.toFixed(1)}s</b>
-                    <button onclick={() => setSubDelay(playback.subDelay + 0.1)} aria-label="Subtitles later">+</button>
-                    {#if playback.subDelay !== 0}<button class="reset" onclick={() => setSubDelay(0)} title="Reset sync">Reset</button>{/if}
+                    <button onclick={() => nudgeSubs(playback.subDelay + 0.1)} aria-label="Subtitles later">+</button>
+                    {#if playback.subDelay !== 0}<button class="reset" onclick={() => nudgeSubs(0)} title="Reset sync">Reset</button>{/if}
+                  </div>
+                  <!-- Subtitle auto-sync status, with its on/off switch -->
+                  <div class="autosync" class:on={settings.subAutoSync}>
+                    <button class="as-toggle" role="switch" aria-checked={settings.subAutoSync} onclick={() => (settings.subAutoSync = !settings.subAutoSync)} title="Line subtitles up with the dialogue automatically">
+                      <i></i><span>Auto-sync</span>
+                    </button>
+                    <small>
+                      {#if !settings.subAutoSync}Off
+                      {:else if subSync.status === 'synced'}Matched to the dialogue{subSync.speed !== 1 ? ' · speed fixed' : ''}
+                      {:else if subSync.status === 'listening'}Listening to the dialogue…
+                      {:else if subSync.status === 'unsure'}No clear match yet · keep watching
+                      {:else if subSync.status === 'builtin'}Built-in subtitles are already in sync
+                      {:else if subSync.status === 'manual'}Paused (you adjusted it) · <button class="as-resume" onclick={resumeAutoSync}>Resume</button>
+                      {:else if subSync.status === 'unavailable'}Can't read these subtitles
+                      {:else}Pick subtitles to sync{/if}
+                    </small>
                   </div>
                   {#if settings.miniPlayer}<a class="style-link" href="#/settings?tab=playback" onclick={() => setMini(true)}>Style…</a>{/if}
                 </div>
@@ -1604,6 +1627,15 @@
     border-top: 1px solid rgb(255 255 255 / 0.08);
   }
   .step { display: flex; align-items: center; gap: 4px; font-size: 12.5px; }
+  .autosync { flex-basis: 100%; display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+  .as-toggle { display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 2px 0; color: #fff; font: 600 12.5px var(--font); cursor: pointer; }
+  .as-toggle i { position: relative; width: 28px; height: 16px; border-radius: 8px; background: rgb(255 255 255 / 0.22); transition: background var(--dur); }
+  .as-toggle i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform var(--dur); }
+  .autosync.on .as-toggle i { background: var(--player-accent); }
+  .autosync.on .as-toggle i::after { transform: translateX(12px); }
+  .autosync small { color: rgb(255 255 255 / 0.6); font-size: 12px; min-width: 0; line-height: 1.35; }
+  .as-resume { border: 0; background: none; padding: 0; color: var(--player-accent); font: 700 12px var(--font); cursor: pointer; }
+  .as-resume:hover { text-decoration: underline; }
   .step > span { color: rgb(255 255 255 / 0.55); margin-right: 4px; }
   .step button {
     min-width: 28px; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; cursor: pointer;

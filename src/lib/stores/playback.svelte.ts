@@ -276,6 +276,7 @@ export async function openPlayer(
         volume: settings.volume,
         live: !!info.live,
         screenshotDir: await picturesFolder(),
+        subSync: settings.subAutoSync && !info.live,
       },
     });
     if (p.lateSubs) void addLateSubtitles(p.lateSubs, token);

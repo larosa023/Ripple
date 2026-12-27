@@ -4,6 +4,7 @@ mod embed;
 mod isle;
 mod media;
 mod player;
+mod subsync;
 mod thumbs;
 mod torrent;
 mod updater;
@@ -65,6 +66,7 @@ pub fn run() {
             torrent::torrent_status,
             torrent::torrent_stop_all,
             thumbs::player_thumb,
+            subsync::subsync_read,
             media::media_info,
             media::media_state,
             media::media_clear,

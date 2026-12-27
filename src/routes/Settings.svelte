@@ -391,6 +391,9 @@
             <SettingRow title="Subtitle languages" description="Comma-separated language codes, in order of preference (eng, spa, fre…). Ripple fetches up to 4 subtitles per language from your subtitle addons, and lists these languages first in the player.">
               <input class="input short" bind:value={settings.subtitleLangs} placeholder="eng" spellcheck="false" />
             </SettingRow>
+            <SettingRow title="Auto-sync subtitles" description="Lines addon subtitles up with the dialogue while you watch, and keeps correcting as the episode goes, including subtitles made for a different frame rate. Nudging the timing yourself pauses it for that subtitle track.">
+              <Switch bind:checked={settings.subAutoSync} label="Auto-sync subtitles" />
+            </SettingRow>
             <SettingRow title="AI subtitles from Caption" description="If Caption is running, it makes subtitles from the video's own audio on your GPU, ahead of playback, so they're timed to the word. They show up as “AI subtitles” in the player. Nothing leaves your PC.">
               <Switch bind:checked={settings.captionSubs} label="AI subtitles from Caption" />
             </SettingRow>
