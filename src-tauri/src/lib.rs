@@ -47,6 +47,7 @@ pub fn run() {
             }
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_background_color(Some(tauri::window::Color(11, 13, 18, 255)));
+                keep_on_screen(&window);
             }
             Ok(())
         })
@@ -84,4 +85,35 @@ pub fn run() {
                 torrent::shutdown();
             }
         });
+}
+
+/// If the saved window size and place would put Ripple bigger than the screen or hanging off
+/// it (older versions could leave it that way after closing a video while maximized), bring it
+/// back: at most the screen's work area, centered on it.
+fn keep_on_screen(w: &tauri::WebviewWindow) {
+    if w.is_maximized().unwrap_or(false) || w.is_fullscreen().unwrap_or(false) {
+        return;
+    }
+    let (Ok(Some(mon)), Ok(pos), Ok(size)) = (w.current_monitor(), w.outer_position(), w.outer_size()) else {
+        return;
+    };
+    let area = mon.work_area();
+    let (ax, ay) = (area.position.x, area.position.y);
+    let (aw, ah) = (area.size.width as i32, area.size.height as i32);
+    let slack = 16; // window shadows sit a few pixels outside the frame
+    let too_big = size.width as i32 > aw + slack || size.height as i32 > ah + slack;
+    let off = pos.x < ax - slack
+        || pos.y < ay - slack
+        || pos.x + size.width as i32 > ax + aw + slack
+        || pos.y + size.height as i32 > ay + ah + slack;
+    if !too_big && !off {
+        return;
+    }
+    let width = (size.width as i32).min(aw * 9 / 10).max(900) as u32;
+    let height = (size.height as i32).min(ah * 9 / 10).max(560) as u32;
+    let _ = w.set_size(tauri::PhysicalSize::new(width, height));
+    let _ = w.set_position(tauri::PhysicalPosition::new(
+        ax + (aw - width as i32).max(0) / 2,
+        ay + (ah - height as i32).max(0) / 2,
+    ));
 }

@@ -746,24 +746,63 @@
   });
   // While the full player is open the window can shrink to a small floating video (320×180);
   // the rest of the app needs 900×560, so leaving the player grows it back if it's smaller.
-  let small = false;
-  $effect(() => {
-    const want = isTauri && playback.active && !playback.mini;
-    if (want === small) return;
-    small = want;
-    void (async () => {
-      try {
-        const { getCurrentWindow, LogicalSize } = await import('@tauri-apps/api/window');
-        const w = getCurrentWindow();
-        if (want) return await w.setMinSize(new LogicalSize(320, 180));
+  //
+  // Changing the minimum size makes Windows re-apply the window's current size, which also takes
+  // it out of maximized (and fights a fullscreen exit in progress), leaving a full-screen-sized
+  // window at its old spot, half off the screen. So the limit only changes while the window is
+  // in its normal state; if it's maximized, fullscreen or minimized, it waits until it isn't.
+  let wantSmall = false;
+  let minIs: 'small' | 'normal' = 'normal';
+  let applying = false;
+  async function applyMinSize() {
+    if (!isTauri || applying) return;
+    const target = wantSmall ? 'small' : 'normal';
+    if (target === minIs) return;
+    applying = true;
+    try {
+      const { getCurrentWindow, LogicalSize } = await import('@tauri-apps/api/window');
+      const w = getCurrentWindow();
+      if ((await w.isFullscreen()) || (await w.isMaximized()) || (await w.isMinimized())) return; // try again on the next resize
+      if (target === 'small') {
+        await w.setMinSize(new LogicalSize(320, 180));
+      } else {
         await w.setMinSize(new LogicalSize(900, 560));
-        const scale = await w.scaleFactor();
-        const size = (await w.innerSize()).toLogical(scale);
+        const size = (await w.innerSize()).toLogical(await w.scaleFactor());
         if (size.width < 900 || size.height < 560) await w.setSize(new LogicalSize(Math.max(900, size.width), Math.max(560, size.height)));
-      } catch {
-        /* window API unavailable */
       }
-    })();
+      minIs = target;
+    } catch {
+      /* window API unavailable */
+    } finally {
+      applying = false;
+      if ((wantSmall ? 'small' : 'normal') !== minIs) setTimeout(() => void applyMinSize(), 300); // changed while applying
+    }
+  }
+  $effect(() => {
+    wantSmall = isTauri && playback.active && !playback.mini;
+    // Give a fullscreen exit (closing the player from fullscreen) time to finish first.
+    const t = setTimeout(() => void applyMinSize(), 350);
+    return () => clearTimeout(t);
+  });
+  // Un-maximizing or leaving fullscreen later is a resize: that's when a waiting change goes in.
+  $effect(() => {
+    if (!isTauri) return;
+    let off: (() => void) | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let live = true;
+    void import('@tauri-apps/api/window').then(async ({ getCurrentWindow }) => {
+      const stop = await getCurrentWindow().onResized(() => {
+        clearTimeout(timer);
+        timer = setTimeout(() => void applyMinSize(), 250);
+      });
+      if (live) off = stop;
+      else stop();
+    }).catch(() => {});
+    return () => {
+      live = false;
+      clearTimeout(timer);
+      off?.();
+    };
   });
   function toggleOnTop() {
     settings.onTop = !settings.onTop;
