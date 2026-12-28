@@ -6,6 +6,12 @@
 
 <p align="center">A lightweight, fast, and very customizable Stremio-compatible client for Windows.</p>
 
+<p align="center">
+  <img src="docs/preview.gif" width="880" alt="Ripple in motion: the Home page building in, a title page opening, and the Customize panel switching the theme and background" />
+  <br />
+  <sub>Home, a title page, and the Customize panel. The titles and artwork are made-up samples.</sub>
+</p>
+
 Ripple keeps Stremio's addon ecosystem intact (any addon that works in Stremio works here) and wraps it in a small native app built with [Tauri](https://tauri.app) and [Svelte](https://svelte.dev). The whole UI is about 150 KB, and the installer is a few megabytes.
 
 ## Features
