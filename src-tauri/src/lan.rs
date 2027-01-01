@@ -544,6 +544,93 @@ mod tests {
         assert_eq!(pct_decode("%zz"), "%zz");
     }
 
+    /// End to end on this machine: a fake video host, the relay in front of it (with a range
+    /// request and the stream's own header passed through), the phone's state and its key check.
+    #[test]
+    fn relay_and_remote_api() {
+        tauri::async_runtime::block_on(async {
+            let up = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let up_port = up.local_addr().unwrap().port();
+            tauri::async_runtime::spawn(async move {
+                while let Ok((sock, _)) = up.accept().await {
+                    tauri::async_runtime::spawn(async move {
+                        let (rd, mut wr) = sock.into_split();
+                        let mut rd = BufReader::new(rd);
+                        let head = read_head(&mut rd).await.unwrap().unwrap();
+                        if head.header("x-test") != Some("yes") {
+                            let _ = respond(&mut wr, "403 Forbidden", &[], b"").await;
+                            return;
+                        }
+                        let body: Vec<u8> = (0..=255u8).collect();
+                        match head.header("range").and_then(|r| r.strip_prefix("bytes=")).and_then(|r| r.split_once('-')) {
+                            Some((a, b)) => {
+                                let (a, b): (usize, usize) = (a.parse().unwrap(), b.parse().unwrap());
+                                let cr = format!("bytes {a}-{b}/256");
+                                let _ = respond(&mut wr, "206 Partial Content", &[("Content-Type", "application/octet-stream"), ("Content-Range", &cr)], &body[a..=b]).await;
+                            }
+                            None => {
+                                let _ = respond(&mut wr, "200 OK", &[("Content-Type", "application/octet-stream")], &body).await;
+                            }
+                        }
+                    });
+                }
+            });
+
+            let key = "a".repeat(32);
+            STATE.lock().unwrap().key = Some(key.clone());
+            let port = ensure_server(0).await.unwrap();
+            let shared = share_media(
+                Media { url: format!("http://127.0.0.1:{up_port}/v.mp4"), headers: vec![("X-Test".into(), "yes".into())], mime: "video/mp4".into() },
+                "My Show S01E02.mp4",
+            )
+            .await
+            .unwrap();
+            assert!(shared.ends_with("/My_Show_S01E02.mp4"), "{shared}");
+            let path = &shared[shared.find("/cast/").unwrap()..];
+            let c = reqwest::Client::builder().no_proxy().build().unwrap();
+            let base = format!("http://127.0.0.1:{port}");
+
+            let r = c.get(format!("{base}{path}")).header("Range", "bytes=10-19").send().await.unwrap();
+            assert_eq!(r.status().as_u16(), 206);
+            assert_eq!(r.headers()["content-range"], "bytes 10-19/256");
+            assert_eq!(r.headers()["content-type"], "video/mp4");
+            assert!(r.headers().contains_key("contentfeatures.dlna.org"));
+            assert_eq!(r.bytes().await.unwrap().to_vec(), (10..=19u8).collect::<Vec<_>>());
+
+            let r = c.get(format!("{base}{path}")).send().await.unwrap();
+            assert_eq!(r.status().as_u16(), 200);
+            assert_eq!(r.bytes().await.unwrap().len(), 256);
+            assert_eq!(c.head(format!("{base}{path}")).send().await.unwrap().status().as_u16(), 200);
+            assert_eq!(c.get(format!("{base}/cast/nope/x.mp4")).send().await.unwrap().status().as_u16(), 404);
+
+            remote_state(r#"{"active":true,"title":"Test"}"#.into());
+            let r = c.get(format!("{base}/api/state?k={key}")).send().await.unwrap();
+            assert_eq!(r.status().as_u16(), 200);
+            assert_eq!(r.text().await.unwrap(), r#"{"active":true,"title":"Test"}"#);
+            assert_eq!(c.get(format!("{base}/api/state?k=wrong")).send().await.unwrap().status().as_u16(), 403);
+            assert_eq!(c.get(format!("{base}/?k=wrong")).send().await.unwrap().status().as_u16(), 403);
+            let page = c.get(format!("{base}/?k={key}")).send().await.unwrap().text().await.unwrap();
+            assert!(page.contains("Ripple remote"));
+
+            let mut ev = c.get(format!("{base}/api/events?k={key}")).send().await.unwrap();
+            let mut got = String::new();
+            for _ in 0..5 {
+                if let Ok(Ok(Some(chunk))) = tokio::time::timeout(Duration::from_secs(3), ev.chunk()).await {
+                    got.push_str(&String::from_utf8_lossy(&chunk));
+                }
+                if got.contains("data: ") {
+                    break;
+                }
+            }
+            assert!(got.contains(r#"data: {"active":true,"title":"Test"}"#), "{got}");
+            drop(ev);
+
+            unshare_all();
+            remote_stop();
+            assert!(STATE.lock().unwrap().server.is_none());
+        });
+    }
+
     #[test]
     fn ids_are_random_hex() {
         let a = random_id();
