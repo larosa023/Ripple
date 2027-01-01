@@ -47,10 +47,10 @@ struct State {
     server: Option<Server>,
     /// Secret in the QR code; None while the phone remote is off.
     key: Option<String>,
-    media: HashMap<String, Media>,
+    media: Option<HashMap<String, Media>>,
 }
 
-static STATE: Mutex<State> = Mutex::new(State { server: None, key: None, media: HashMap::new() });
+static STATE: Mutex<State> = Mutex::new(State { server: None, key: None, media: None });
 static APP: OnceLock<AppHandle> = OnceLock::new();
 static PLAYER_STATE: OnceLock<watch::Sender<String>> = OnceLock::new();
 
@@ -130,7 +130,7 @@ async fn ensure_server(port: u16) -> Result<u16, String> {
 /// Stops the server once nothing needs it.
 fn stop_if_idle() {
     let mut st = STATE.lock().unwrap();
-    if st.key.is_none() && st.media.is_empty() {
+    if st.key.is_none() && st.media.as_ref().map_or(true, |m| m.is_empty()) {
         if let Some(s) = st.server.take() {
             s.task.abort();
         }
@@ -185,11 +185,13 @@ pub fn remote_state(state: String) {
 pub(crate) async fn share_media(media: Media, file_name: &str) -> Result<String, String> {
     let ip = lan_ip().ok_or("This PC doesn't seem to be on a network.")?;
     let id = random_id();
-    STATE.lock().unwrap().media.insert(id.clone(), media);
+    STATE.lock().unwrap().media.get_or_insert_with(HashMap::new).insert(id.clone(), media);
     let port = match ensure_server(DEFAULT_PORT).await {
         Ok(p) => p,
         Err(e) => {
-            STATE.lock().unwrap().media.remove(&id);
+            if let Some(m) = STATE.lock().unwrap().media.as_mut() {
+                m.remove(&id);
+            }
             return Err(e);
         }
     };
@@ -203,7 +205,7 @@ pub(crate) async fn share_media(media: Media, file_name: &str) -> Result<String,
 }
 
 pub(crate) fn unshare_all() {
-    STATE.lock().unwrap().media.clear();
+    STATE.lock().unwrap().media = None;
     stop_if_idle();
 }
 
@@ -337,7 +339,7 @@ async fn handle(sock: TcpStream) -> std::io::Result<()> {
 
     if let Some(rest) = head.path.strip_prefix("/cast/") {
         let id = rest.split('/').next().unwrap_or("");
-        let media = STATE.lock().unwrap().media.get(id).cloned();
+        let media = STATE.lock().unwrap().media.as_ref().and_then(|m| m.get(id).cloned());
         let Some(media) = media else { return respond(&mut wr, "404 Not Found", &[], b"").await };
         let is_head = head.method == "HEAD";
         if head.method != "GET" && !is_head {
