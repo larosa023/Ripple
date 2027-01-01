@@ -9,6 +9,9 @@
   import { go, router } from '../lib/stores/router.svelte';
   import { settings } from '../lib/stores/settings.svelte';
   import { tick, untrack } from 'svelte';
+  import Icon from '../lib/components/Icon.svelte';
+  import { openSurprise } from '../lib/surprise.svelte';
+  import { catalogKey } from '../lib/home';
 
   const usable = $derived(
     addons.list.filter((a) => a.enabled && !(settings.hideAdultAddons && a.manifest.behaviorHints?.adult)),
@@ -121,6 +124,14 @@
         {#each genreDef.options as g (g)}<option value={g}>{g}</option>{/each}
       </select>
     {/if}
+    {#if selected && (type === 'movie' || type === 'series')}
+      <button class="btn surprise" title="Pick something random from this catalog" onclick={() => {
+        settings.surprise.source = catalogKey(selected.addon, selected.catalog);
+        settings.surprise.type = type;
+        settings.surprise.genre = genre;
+        openSurprise();
+      }}><Icon name="dice" size={15} />Surprise me</button>
+    {/if}
   </div>
 
   {#if error && !items.length}
@@ -139,6 +150,7 @@
 <style>
   .filters { display: flex; gap: 10px; align-items: center; margin-bottom: 22px; flex-wrap: wrap; }
   .filters .select { width: auto; min-width: 180px; }
+  .surprise { margin-left: auto; }
   .tabs { display: flex; gap: 4px; background: var(--bg-2); border: 1px solid var(--line); padding: 3px; border-radius: 9px; }
   .tab { border: 0; background: none; padding: 6px 14px; border-radius: 7px; cursor: pointer; color: var(--text-2); font-weight: 600; }
   .tab.active { background: var(--accent); color: var(--on-accent); }

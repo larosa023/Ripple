@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ripple">
+<title>Ripple remote</title>
+<style>
+  :root { --bg: #0b0d12; --card: #151924; --line: #262c3b; --text: #eef0f6; --muted: #8e96ab; --accent: #6c8cff; --on-accent: #fff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
+  .bg { position: fixed; inset: 0; background-size: cover; background-position: center; filter: blur(38px) saturate(1.3); opacity: 0.35; transform: scale(1.2); transition: opacity 0.6s; z-index: -1; }
+  .bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(11 13 18 / 0.3), var(--bg) 75%); }
+  header { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+  .brand { font-weight: 800; letter-spacing: 0.02em; display: flex; align-items: center; gap: 8px; }
+  .brand i { width: 10px; height: 10px; border-radius: 50%; background: #e3474f; box-shadow: 0 0 0 0 rgb(227 71 79 / 0.6); }
+  .brand.on i { background: #3ecf8e; animation: ping 2.4s infinite; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgb(62 207 142 / 0.55); } 70%, 100% { box-shadow: 0 0 0 9px rgb(62 207 142 / 0); } }
+  .spacer { flex: 1; }
+  .chip { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; background: rgb(255 255 255 / 0.03); }
+  .chip.cast { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding-top: 10px; }
+  .art { align-self: center; width: min(54vw, 240px); aspect-ratio: 2 / 3; border-radius: 16px; background: var(--card) center / cover; box-shadow: 0 20px 50px rgb(0 0 0 / 0.5); transition: transform 0.5s cubic-bezier(0.2, 1.3, 0.3, 1); }
+  .art.wide { aspect-ratio: 16 / 9; width: min(86vw, 420px); }
+  .art.paused { transform: scale(0.94); }
+  .ttl { text-align: center; }
+  .ttl h1 { font-size: 20px; margin: 0 0 4px; line-height: 1.2; }
+  .ttl p { margin: 0; color: var(--muted); min-height: 1.35em; }
+  .bar { position: relative; height: 34px; touch-action: none; }
+  .track { position: absolute; left: 0; right: 0; top: 15px; height: 5px; border-radius: 3px; background: rgb(255 255 255 / 0.14); overflow: hidden; }
+  .fill { height: 100%; background: var(--accent); width: 0; }
+  .knob { position: absolute; top: 9px; width: 17px; height: 17px; margin-left: -8px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgb(0 0 0 / 0.4); transition: transform 0.15s; }
+  .bar.drag .knob { transform: scale(1.35); }
+  .times { display: flex; justify-content: space-between; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; margin-top: -6px; }
+  .row { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; position: relative; overflow: hidden; }
+  button:disabled { opacity: 0.35; }
+  .round { width: 58px; height: 58px; border-radius: 50%; background: rgb(255 255 255 / 0.07); display: grid; place-items: center; transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.2s; }
+  .round:active { transform: scale(0.88); }
+  .round small { position: absolute; font-size: 10px; font-weight: 700; bottom: 12px; }
+  .play { width: 84px; height: 84px; background: var(--accent); color: var(--on-accent); box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 45%, transparent); }
+  svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .play svg { width: 34px; height: 34px; fill: currentColor; stroke: none; }
+  .pp path { transition: d 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+  .vol { display: flex; align-items: center; gap: 12px; }
+  .vol input { flex: 1; }
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 30px; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--accent) var(--v, 0%), rgb(255 255 255 / 0.14) var(--v, 0%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7.5px; border-radius: 50%; background: #fff; border: 0; }
+  input[type=range]::-moz-range-track { height: 5px; border-radius: 3px; background: rgb(255 255 255 / 0.14); }
+  input[type=range]::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--accent); }
+  input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 0; }
+  .tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tool { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .tool:active { transform: scale(0.93); }
+  .tool svg { color: var(--text); width: 22px; height: 22px; }
+  .tool.on svg, .tool.on { color: var(--accent); }
+  .skip { align-self: center; background: #fff; color: #000; font-weight: 700; padding: 10px 18px; border-radius: 999px; display: none; animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .skip.show { display: inline-block; }
+  @keyframes pop { from { transform: scale(0.6); opacity: 0; } }
+  .idle { text-align: center; color: var(--muted); display: none; flex-direction: column; align-items: center; gap: 16px; }
+  .idle h1 { color: var(--text); font-size: 22px; margin: 0; }
+  .idle p { margin: 0; max-width: 300px; }
+  .big { background: var(--accent); color: var(--on-accent); font-weight: 700; padding: 14px 26px; border-radius: 999px; display: inline-flex; align-items: center; gap: 10px; box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 40%, transparent); }
+  .big svg { width: 20px; height: 20px; }
+  body.idle-mode .playing { display: none !important; }
+  body.idle-mode .idle { display: flex; }
+  .sheet-bg { position: fixed; inset: 0; background: rgb(0 0 0 / 0.5); opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 72vh; overflow: auto; background: var(--card); border-radius: 20px 20px 0 0; padding: 10px 14px max(18px, env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform 0.38s cubic-bezier(0.2, 1.15, 0.3, 1); }
+  .sheet::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 10px; }
+  body.sheet-open .sheet-bg { opacity: 1; pointer-events: auto; }
+  body.sheet-open .sheet { transform: none; }
+  .sheet h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 14px 6px 6px; }
+  .opt { display: flex; width: 100%; text-align: left; padding: 13px 12px; border-radius: 10px; align-items: center; gap: 10px; }
+  .opt.sel { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font-weight: 600; }
+  .opt .tick { margin-left: auto; opacity: 0; }
+  .opt.sel .tick { opacity: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 4px; }
+  .chips button { border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; }
+  .chips button.sel { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .rip { position: absolute; border-radius: 50%; background: currentColor; opacity: 0.25; transform: scale(0); animation: rip 0.55s ease-out forwards; pointer-events: none; }
+  @keyframes rip { to { transform: scale(2.6); opacity: 0; } }
+  .toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 30px); opacity: 0; background: #fff; color: #000; padding: 10px 16px; border-radius: 12px; font-weight: 600; transition: all 0.3s cubic-bezier(0.2, 1.2, 0.3, 1); pointer-events: none; }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  .offline { display: none; text-align: center; color: #f0a050; font-size: 13px; }
+  body.lost .offline { display: block; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body class="idle-mode">
+<div class="bg" id="bg"></div>
+<header>
+  <div class="brand" id="brand"><i></i>Ripple</div>
+  <div class="spacer"></div>
+  <span class="chip cast" id="castChip" hidden></span>
+</header>
+<div class="offline" id="offline">Can't reach Ripple. Is the PC on and on the same Wi-Fi?</div>
+
+<main>
+  <div class="idle">
+    <h1>Nothing playing</h1>
+    <p>Start something in Ripple, or let it pick for you.</p>
+    <button class="big" data-act="surprise"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Surprise me</button>
+  </div>
+
+  <div class="art playing" id="art"></div>
+  <div class="ttl playing"><h1 id="title"></h1><p id="sub"></p></div>
+  <button class="skip playing" id="skip" data-act="skip"></button>
+
+  <div class="playing" id="seekWrap">
+    <div class="bar" id="bar"><div class="track"><div class="fill" id="fill"></div></div><div class="knob" id="knob"></div></div>
+    <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  </div>
+
+  <div class="row playing">
+    <button class="round" id="back" data-act="back"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><small id="stepB">10</small></button>
+    <button class="round play" data-act="toggle" aria-label="Play or pause"><svg class="pp" viewBox="0 0 24 24"><path id="ppA" d="M7 4.5v15l6-3.75v-7.5z"/><path id="ppB" d="M13 8.25v7.5l6-3.75v0z"/></svg></button>
+    <button class="round" id="fwd" data-act="fwd"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><small id="stepF">10</small></button>
+  </div>
+
+  <div class="vol playing">
+    <button data-act="mute" aria-label="Mute"><svg viewBox="0 0 24 24" id="volIcon"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+    <input type="range" id="vol" min="0" max="130" step="1" aria-label="Volume">
+  </div>
+
+  <div class="tools playing">
+    <button class="tool" data-act="subs"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3"/></svg><span>Subtitles</span></button>
+    <button class="tool" data-act="next" id="nextBtn"><svg viewBox="0 0 24 24"><path d="M5 5v14l11-7zM18 5v14"/></svg><span>Next</span></button>
+    <button class="tool" data-act="fullscreen" id="fsBtn"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Fullscreen</span></button>
+    <button class="tool" data-act="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Stop</span></button>
+  </div>
+</main>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const key = new URLSearchParams(location.search).get('k') || '';
+  const $ = (id) => document.getElementById(id);
+  let s = { active: false };
+  let at = performance.now();
+  let dragging = false;
+  let dragPct = 0;
+
+  const fmt = (t) => {
+    t = Math.max(0, Math.floor(t || 0));
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
+  };
+  const now = () => (s.paused || s.buffering || s.ended || !s.duration) ? s.time || 0 : Math.min(s.duration, (s.time || 0) + ((performance.now() - at) / 1000) * (s.speed || 1));
+
+  function send(action, value) {
+    if (navigator.vibrate) navigator.vibrate(8);
+    return fetch('/api/cmd?k=' + encodeURIComponent(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, value }) })
+      .then((r) => { if (r.status === 403) toast('Scan the QR code in Ripple again'); })
+      .catch(() => toast("Couldn't reach Ripple"));
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // Press ripple (animation hub), on every button.
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    const d = Math.max(r.width, r.height);
+    const i = document.createElement('span');
+    i.className = 'rip';
+    i.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    b.appendChild(i);
+    setTimeout(() => i.remove(), 600);
+  });
+
+  // Play / pause morph: two bars become one triangle.
+  const PLAY = ['M7 4.5v15l6-3.75v-7.5z', 'M13 8.25v7.5l6-3.75v0z'];
+  const PAUSE = ['M6 5h4v14H6z', 'M14 5h4v14h-4z'];
+  function setPP(paused) {
+    const p = paused ? PLAY : PAUSE;
+    $('ppA').setAttribute('d', p[0]);
+    $('ppB').setAttribute('d', p[1]);
+  }
+
+  function render() {
+    document.body.classList.toggle('idle-mode', !s.active);
+    if (s.accent) document.documentElement.style.setProperty('--accent', s.accent);
+    const img = s.backdrop || s.poster || '';
+    $('bg').style.backgroundImage = img ? `url("${img.replace(/"/g, '')}")` : '';
+    if (!s.active) return;
+    const art = $('art');
+    art.style.backgroundImage = img ? `url("${(s.live ? s.backdrop || s.poster : s.poster || s.backdrop || '').replace(/"/g, '')}")` : '';
+    art.classList.toggle('wide', !!s.live || !s.poster);
+    art.classList.toggle('paused', !!s.paused);
+    $('title').textContent = s.title || '';
+    $('sub').textContent = s.subtitle || '';
+    $('castChip').hidden = !s.casting;
+    $('castChip').textContent = s.casting ? 'On ' + s.casting : '';
+    const step = s.seekStep || 10;
+    $('stepB').textContent = step;
+    $('stepF').textContent = step;
+    $('seekWrap').style.display = s.live ? 'none' : '';
+    $('back').style.visibility = $('fwd').style.visibility = s.live ? 'hidden' : '';
+    $('nextBtn').disabled = !s.hasNext;
+    $('nextBtn').querySelector('span').textContent = s.live ? 'Next channel' : 'Next';
+    $('fsBtn').classList.toggle('on', !!s.fullscreen);
+    $('fsBtn').disabled = !!s.casting;
+    const sk = $('skip');
+    sk.textContent = s.skip || '';
+    sk.classList.toggle('show', !!s.skip);
+    setPP(s.paused || s.ended);
+    const v = $('vol');
+    if (document.activeElement !== v) v.value = s.muted ? 0 : s.volume;
+    v.max = s.casting ? 100 : 130;
+    v.style.setProperty('--v', ((s.muted ? 0 : s.volume) / v.max) * 100 + '%');
+    if ($('sheet').dataset.kind === 'subs' && document.body.classList.contains('sheet-open')) openSubs();
+  }
+
+  function frame() {
+    if (s.active && !s.live) {
+      const t = dragging ? dragPct * (s.duration || 0) : now();
+      const pct = s.duration ? Math.min(1, t / s.duration) : 0;
+      $('fill').style.width = pct * 100 + '%';
+      $('knob').style.left = pct * 100 + '%';
+      $('cur').textContent = fmt(t);
+      $('dur').textContent = fmt(s.duration);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // Seek bar: drag, then jump when you let go.
+  const bar = $('bar');
+  const pctAt = (x) => { const r = bar.getBoundingClientRect(); return Math.min(1, Math.max(0, (x - r.left) / r.width)); };
+  bar.addEventListener('pointerdown', (e) => { if (!s.duration) return; dragging = true; bar.classList.add('drag'); bar.setPointerCapture(e.pointerId); dragPct = pctAt(e.clientX); });
+  bar.addEventListener('pointermove', (e) => { if (dragging) dragPct = pctAt(e.clientX); });
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    bar.classList.remove('drag');
+    const to = dragPct * s.duration;
+    s.time = to; at = performance.now();
+    send('seek', to);
+  };
+  bar.addEventListener('pointerup', endDrag);
+  bar.addEventListener('pointercancel', endDrag);
+
+  let volTimer;
+  $('vol').addEventListener('input', (e) => {
+    const v = +e.target.value;
+    e.target.style.setProperty('--v', (v / e.target.max) * 100 + '%');
+    clearTimeout(volTimer);
+    volTimer = setTimeout(() => send('volume', v), 60);
+  });
+
+  function closeSheet() { document.body.classList.remove('sheet-open'); $('sheet').dataset.kind = ''; }
+  $('sheetBg').addEventListener('click', closeSheet);
+  function opt(label, sel, act, value) {
+    const b = document.createElement('button');
+    b.className = 'opt' + (sel ? ' sel' : '');
+    b.innerHTML = '<span></span><svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    b.firstChild.textContent = label;
+    b.onclick = () => { send(act, value); if (act === 'sub') { s.sid = value; } else if (act === 'audio') { s.aid = value; } openSubs(); };
+    return b;
+  }
+  function openSubs() {
+    const sh = $('sheet');
+    sh.dataset.kind = 'subs';
+    sh.replaceChildren();
+    const h = (t) => { const e = document.createElement('h2'); e.textContent = t; sh.appendChild(e); };
+    h('Subtitles');
+    sh.appendChild(opt('Off', s.sid === false, 'sub', false));
+    (s.subs || []).forEach((t) => sh.appendChild(opt(t.label, s.sid === t.id, 'sub', t.id)));
+    if ((s.audios || []).length > 1) {
+      h('Audio');
+      s.audios.forEach((t) => sh.appendChild(opt(t.label, s.aid === t.id, 'audio', t.id)));
+    }
+    if (!s.live && !s.casting) {
+      h('Speed');
+      const c = document.createElement('div');
+      c.className = 'chips';
+      [0.75, 1, 1.25, 1.5, 2].forEach((sp) => {
+        const b = document.createElement('button');
+        b.textContent = sp + '×';
+        if (Math.abs((s.speed || 1) - sp) < 0.01) b.className = 'sel';
+        b.onclick = () => send('speed', sp);
+        c.appendChild(b);
+      });
+      sh.appendChild(c);
+    }
+    document.body.classList.add('sheet-open');
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b || b.disabled) return;
+    const a = b.dataset.act;
+    const step = s.seekStep || 10;
+    if (a === 'subs') return openSubs();
+    if (a === 'back' || a === 'fwd') {
+      const d = a === 'back' ? -step : step;
+      s.time = Math.max(0, now() + d); at = performance.now();
+      return send('seekBy', d);
+    }
+    if (a === 'toggle') { s.time = now(); at = performance.now(); s.paused = !s.paused; setPP(s.paused); }
+    if (a === 'close' && !confirm(s.casting ? 'Stop casting and close the player?' : 'Close the player?')) return;
+    if (a === 'surprise') toast('Picking something…');
+    send(a);
+  });
+
+  // Live state from Ripple.
+  let es;
+  function connect() {
+    es = new EventSource('/api/events?k=' + encodeURIComponent(key));
+    es.onopen = () => { document.body.classList.remove('lost'); $('brand').classList.add('on'); };
+    es.onmessage = (e) => {
+      try { s = JSON.parse(e.data); } catch { return; }
+      at = performance.now();
+      render();
+    };
+    es.onerror = () => { document.body.classList.add('lost'); $('brand').classList.remove('on'); };
+  }
+  connect();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && es && es.readyState === 2) connect();
+  });
+})();
+</script>
+</body>
+</html>

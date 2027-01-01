@@ -7,6 +7,7 @@ import { isTauri } from './stremio/http';
 import { closePlayer, playback, seekBy, seekTo, togglePause } from './stores/playback.svelte';
 import { skipToNext, upNext } from './watch';
 import { zap } from './iptv/play.svelte';
+import { castControl, tvcast } from './tvcast.svelte';
 
 const call = (cmd: string, args?: Record<string, unknown>) => {
   void invoke(cmd, args).catch(() => {});
@@ -58,6 +59,17 @@ export function startMediaKeys() {
     listen<{ action: string; value: number }>('media://key', ({ payload }) => {
       if (!playback.active) return;
       const { action, value } = payload;
+      // Casting: the keys drive the TV.
+      const tv = tvcast.session;
+      if (tv) {
+        if (action === 'toggle') castControl(tv.state === 'paused' ? 'play' : 'pause');
+        else if (action === 'play' || action === 'pause') castControl(action);
+        else if (action === 'seekBy' && !playback.live) castControl('seek', Math.max(0, tv.time + value));
+        else if (action === 'seekTo' && !playback.live) castControl('seek', value);
+        else if (action === 'stop') void closePlayer();
+        else if (action === 'next' && upNext()) void skipToNext();
+        return;
+      }
       if (action === 'toggle') togglePause();
       else if (action === 'play' && (playback.paused || playback.ended)) togglePause();
       else if (action === 'pause' && !playback.paused) togglePause();

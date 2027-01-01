@@ -1,7 +1,9 @@
+mod cast;
 mod discord;
 mod downloads;
 mod embed;
 mod isle;
+mod lan;
 mod media;
 mod player;
 mod subsync;
@@ -43,6 +45,7 @@ pub fn run() {
             // and stops, and keeps it in step with the theme.
             media::init(app.handle());
             isle::init(app.handle());
+            lan::init(app.handle());
             if let Ok(dir) = app.path().app_data_dir() {
                 downloads::init(dir);
             }
@@ -76,7 +79,15 @@ pub fn run() {
             downloads::download_pause,
             downloads::download_resume,
             downloads::download_remove,
-            downloads::download_reveal
+            downloads::download_reveal,
+            lan::remote_start,
+            lan::remote_stop,
+            lan::remote_state,
+            cast::cast_discover,
+            cast::cast_play,
+            cast::cast_status,
+            cast::cast_control,
+            cast::cast_stop
         ])
         .build(tauri::generate_context!())
         .expect("error while building Ripple")
@@ -85,6 +96,7 @@ pub fn run() {
                 embed::shutdown();
                 discord::shutdown();
                 torrent::shutdown();
+                cast::shutdown();
             }
         });
 }

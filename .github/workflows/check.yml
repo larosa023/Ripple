@@ -1,0 +1,32 @@
+name: Check
+
+# Builds and tests work-in-progress branches on Windows without publishing anything.
+# (Pushes to main build and publish a release in build.yml.)
+on:
+  push:
+    branches: ['claude/**']
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test --lib -- --test-threads=1
+      - name: Cargo.lock up to date
+        run: git diff --exit-code src-tauri/Cargo.lock
+      - name: Build the app (no release)
+        run: npx tauri build --no-bundle

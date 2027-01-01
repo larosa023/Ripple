@@ -26,6 +26,10 @@
   import { startAutoDownloads } from './lib/autodl.svelte';
   import { startStats } from './lib/stats.svelte';
   import { startSubSync } from './lib/subsync.svelte';
+  import { startRemote } from './lib/remote.svelte';
+  import { startCastWatch } from './lib/tvcast.svelte';
+  import { startOpenSubsAuto } from './lib/opensubs.svelte';
+  import Surprise from './lib/components/Surprise.svelte';
   import TrailerModal from './lib/components/TrailerModal.svelte';
   import type { Component } from 'svelte';
   import Detail from './routes/Detail.svelte';
@@ -87,6 +91,9 @@
   onMount(startStats);
   onMount(startSubSync);
   onMount(startPressRipples);
+  onMount(startRemote);
+  onMount(startCastWatch);
+  onMount(startOpenSubsAuto);
 
   onMount(() => {
     if (!location.hash && settings.startPage !== 'home') go(settings.startPage);
@@ -140,6 +147,7 @@
 <Studio />
 <Player />
 <TrailerModal />
+<Surprise />
 <Toasts />
 <VersionRoll />
 <Connection />

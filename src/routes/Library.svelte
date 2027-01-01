@@ -9,6 +9,8 @@
   import PosterCard from '../lib/components/PosterCard.svelte';
   import { typeLabel } from '../lib/home';
   import { library, removeFromHistory } from '../lib/stores/library.svelte';
+  import { openSurprise } from '../lib/surprise.svelte';
+  import { settings } from '../lib/stores/settings.svelte';
 
   let tab: 'saved' | 'history' = $state('saved');
   let typeFilter = $state('');
@@ -42,6 +44,13 @@
       <option value="recent">Most recent</option>
       <option value="name">A–Z</option>
     </select>
+    {#if library.saved.length + library.history.length}
+      <button class="btn surprise" title="Pick something random from your library" onclick={() => {
+        settings.surprise.source = 'library';
+        settings.surprise.type = typeFilter === 'movie' || typeFilter === 'series' ? typeFilter : '';
+        openSurprise();
+      }}><Icon name="dice" size={15} />Surprise me</button>
+    {/if}
   </div>
 
   {#if items.length}
@@ -69,6 +78,7 @@
 <style>
   .bar { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
   .bar .select { width: auto; }
+  .surprise { margin-left: auto; }
   .tabs { display: flex; gap: 4px; background: var(--bg-2); border: 1px solid var(--line); padding: 3px; border-radius: 9px; }
   .tab { border: 0; background: none; padding: 6px 14px; border-radius: 7px; cursor: pointer; color: var(--text-2); font-weight: 600; }
   .tab.active { background: var(--accent); color: var(--on-accent); }

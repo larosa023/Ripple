@@ -4244,13 +4244,14 @@ dependencies = [
 
 [[package]]
 name = "ripple"
-version = "1.13.0"
+version = "1.14.0"
 dependencies = [
  "base64 0.22.1",
  "futures-util",
  "librqbit",
  "raw-window-handle",
  "reqwest 0.12.28",
+ "rustls",
  "semver",
  "serde",
  "serde_json",
@@ -4263,6 +4264,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-window-state",
  "tokio",
+ "tokio-rustls",
 ]
 
 [[package]]

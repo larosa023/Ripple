@@ -22,6 +22,8 @@
   import { exportCsv, importDiary, profileUrl } from '../lib/letterboxd';
   import { sendDiscord } from '../lib/discord.svelte';
   import { shows } from '../lib/stores/shows.svelte';
+  import RemoteCard from '../lib/components/RemoteCard.svelte';
+  import { openSubsLogin, openSubsLogout, testOpenSubsKey } from '../lib/opensubs.svelte';
 
   const SUB_FONTS = ['', 'Segoe UI', 'Arial', 'Verdana', 'Tahoma', 'Trebuchet MS', 'Calibri', 'Georgia', 'Consolas'];
   const SUB_COLORS = ['#ffffff', '#fff3a8', '#ffe14d', '#a8f0ff', '#b6ffb0'];
@@ -77,7 +79,7 @@
     { id: 'general', label: 'General', icon: 'settings', blurb: 'Startup and content filtering' },
     { id: 'playback', label: 'Playback', icon: 'play', blurb: 'Player, subtitles and the streaming server' },
     { id: 'streams', label: 'Streams', icon: 'filter', blurb: 'How stream lists are sorted and filtered' },
-    { id: 'integrations', label: 'Integrations', icon: 'link', blurb: 'TMDB, Letterboxd, Series Graph and Discord' },
+    { id: 'integrations', label: 'Integrations', icon: 'link', blurb: 'TMDB, OpenSubtitles, Letterboxd, Series Graph and Discord' },
     { id: 'appearance', label: 'Appearance', icon: 'brush', blurb: 'Themes, layouts and the home screen' },
     { id: 'data', label: 'Data & downloads', icon: 'download', blurb: 'Downloads, backups, cache and addon timeouts' },
     { id: 'about', label: 'About & updates', icon: 'refresh', blurb: 'Version and updates' },
@@ -176,6 +178,41 @@
       omdbState = 'ok';
       toast('OMDb connected — Rotten Tomatoes and Metacritic scores are on', 'success');
     } else omdbState = 'bad';
+  }
+
+  let osDraft = $state(settings.opensubsKey);
+  let osState = $state<'' | 'checking' | 'ok' | 'bad'>(settings.opensubsKey ? 'ok' : '');
+  async function saveOpenSubs() {
+    const key = osDraft.trim();
+    if (!key) {
+      settings.opensubsKey = '';
+      openSubsLogout();
+      osState = '';
+      return;
+    }
+    osState = 'checking';
+    if (await testOpenSubsKey(key)) {
+      settings.opensubsKey = key;
+      osState = 'ok';
+      toast('OpenSubtitles connected', 'success');
+    } else osState = 'bad';
+  }
+  let osUser = $state(settings.opensubsUser);
+  let osPass = $state('');
+  let osLoginBusy = $state(false);
+  let osLoginError = $state('');
+  async function osSignIn() {
+    osLoginBusy = true;
+    osLoginError = '';
+    try {
+      const r = await openSubsLogin(osUser.trim(), osPass);
+      osPass = '';
+      toast(`Signed in to OpenSubtitles · ${r.allowed} downloads a day`, 'success');
+    } catch (e) {
+      osLoginError = (e as Error).message;
+    } finally {
+      osLoginBusy = false;
+    }
   }
 
   async function manualCheck() {
@@ -335,6 +372,18 @@
               <Switch bind:checked={settings.onTop} label="Always on top while watching" />
             </SettingRow>
           </div>
+
+          {#if isTauri}
+            <div class="group">
+              <SettingRow title="Phone remote" description="Control the player from your phone: play, pause, seek, volume, subtitles, next episode, and Surprise me. Your phone needs to be on the same Wi-Fi as this PC. Nothing to install on the phone.">
+                <Switch bind:checked={settings.phoneRemote} label="Phone remote" />
+              </SettingRow>
+              {#if settings.phoneRemote}
+                <SettingRow title="Scan to connect" wide><RemoteCard /></SettingRow>
+              {/if}
+              <SettingRow title="Cast to TV" description="Use the cast button at the top of the player to send what's playing to a Chromecast, a TV with Chromecast built in, or a DLNA smart TV (most Samsung, LG, Sony and Panasonic TVs) on the same Wi-Fi. The PC keeps the stream going while the TV plays, so leave Ripple open." />
+            </div>
+          {/if}
 
           <div class="group">
             <SettingRow title="Subtitle style" description="Applies to plain subtitles (SRT, VTT). Styled anime subtitles keep their own look unless you override them below." wide>
@@ -499,6 +548,45 @@
               {#if omdbState === 'ok' && settings.omdbKey}<span class="ready"><span class="ok-dot static"></span>Connected</span>{/if}
               {#if omdbState === 'bad'}<span class="bad">OMDb didn't accept that key. Use the key from the email OMDb sent (after clicking its activation link).</span>{/if}
             </SettingRow>
+          </div>
+
+          <div class="group">
+            <SettingRow
+              title="OpenSubtitles"
+              description="Finds subtitles when none of your addons have them, and adds a search to the player's subtitle menu. Needs a free API key: sign up at opensubtitles.com, open your profile menu, choose API consumers, then New consumer. Without an account you get 5 subtitle downloads a day, or 20 when you sign in below."
+              wide
+            >
+              <div class="tmdb">
+                <input class="input mono" type="password" placeholder="OpenSubtitles API key" bind:value={osDraft} onkeydown={(e) => e.key === 'Enter' && saveOpenSubs()} spellcheck="false" autocomplete="off" />
+                <button class="btn sm primary" disabled={osState === 'checking' || osDraft.trim() === settings.opensubsKey} onclick={saveOpenSubs}>
+                  {osState === 'checking' ? 'Checking…' : osDraft.trim() ? 'Save' : 'Remove'}
+                </button>
+                <button class="btn sm ghost" onclick={() => openExternal('https://www.opensubtitles.com')}><Icon name="external" size={14} />Get a free key</button>
+              </div>
+              {#if osState === 'ok' && settings.opensubsKey}<span class="ready"><span class="ok-dot static"></span>Connected</span>{/if}
+              {#if osState === 'bad'}<span class="bad">OpenSubtitles didn't accept that key. Copy the API key from your API consumer exactly.</span>{/if}
+            </SettingRow>
+            {#if settings.opensubsKey}
+              <SettingRow
+                title="OpenSubtitles account"
+                description={settings.opensubsToken ? `Signed in as ${settings.opensubsUser}: 20 downloads a day. Your password isn't saved, only the sign-in.` : 'Optional. Sign in for 20 subtitle downloads a day instead of 5. Ripple keeps only the sign-in, not your password.'}
+                wide
+              >
+                {#if settings.opensubsToken}
+                  <div class="tmdb"><button class="btn sm" onclick={openSubsLogout}>Sign out</button></div>
+                {:else}
+                  <div class="tmdb">
+                    <input class="input" placeholder="Username" bind:value={osUser} spellcheck="false" autocomplete="username" />
+                    <input class="input" type="password" placeholder="Password" bind:value={osPass} onkeydown={(e) => e.key === 'Enter' && osSignIn()} autocomplete="current-password" />
+                    <button class="btn sm primary" disabled={osLoginBusy || !osUser.trim() || !osPass} onclick={osSignIn}>{osLoginBusy ? 'Signing in…' : 'Sign in'}</button>
+                  </div>
+                  {#if osLoginError}<span class="bad">{osLoginError}</span>{/if}
+                {/if}
+              </SettingRow>
+              <SettingRow title="Use OpenSubtitles automatically" description="When a video has no subtitles in your languages a few seconds after it starts, add the best match from OpenSubtitles. Uses one download each time. Skipped for shows where you turned subtitles off.">
+                <Switch bind:checked={settings.opensubsAuto} label="Use OpenSubtitles automatically" />
+              </SettingRow>
+            {/if}
           </div>
 
           <div class="group">

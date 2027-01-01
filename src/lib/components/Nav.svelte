@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts">
+  import { openSurprise, surprise } from '../surprise.svelte';
   import Icon from './Icon.svelte';
   import WindowControls from './WindowControls.svelte';
   import { isTauri } from '../stremio/http';
@@ -57,6 +58,10 @@
   </div>
 
   <div class="end">
+    <button class="item" class:active={surprise.open} onclick={openSurprise} title="Surprise me: play something random">
+      <Icon name="dice" size={iconSize} stroke={iconStroke} />
+      {#if labels}<span>Surprise me</span>{/if}
+    </button>
     <button class="item" class:active={ui.studioOpen} onclick={() => (ui.studioOpen = !ui.studioOpen)} title="Customize">
       <Icon name="brush" size={iconSize} stroke={iconStroke} />
       {#if labels}<span>Customize</span>{/if}

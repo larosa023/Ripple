@@ -15,6 +15,40 @@ export interface HomeRow {
   display?: RowDisplay;
 }
 
+/** What "Surprise me" picks from, and the filters it applies. */
+export interface SurpriseFilters {
+  /** 'library' = Saved + History; otherwise a catalog key `${addonId}|${type}|${catalogId}`. */
+  source: string;
+  /** '' = movies and shows. */
+  type: string;
+  genre: string;
+  yearFrom: number;
+  yearTo: number;
+  /** IMDb rating, 0 = any. */
+  minRating: number;
+  /** Minutes, 0 = any length. */
+  maxRuntime: number;
+  /** Skip movies you've watched and shows you've finished. */
+  unwatched: boolean;
+  /** For shows: a random episode instead of the next one you haven't seen. */
+  randomEpisode: boolean;
+  /** Start playing right away instead of showing the pick first. */
+  autoplay: boolean;
+}
+
+export const DEFAULT_SURPRISE: SurpriseFilters = {
+  source: 'library',
+  type: '',
+  genre: '',
+  yearFrom: 0,
+  yearTo: 0,
+  minRating: 0,
+  maxRuntime: 0,
+  unwatched: true,
+  randomEpisode: false,
+  autoplay: false,
+};
+
 export interface Settings {
   startPage: StartPage;
   /** Use the standard Windows title bar instead of Ripple's themed one. */
@@ -122,6 +156,20 @@ export interface Settings {
   /** Show "Watching …" on your Discord profile. */
   discord: boolean;
   discordAppId: string;
+  /** OpenSubtitles.com API key: finds subtitles when your addons have none. */
+  opensubsKey: string;
+  /** Signed-in OpenSubtitles account (20 downloads a day instead of 5). Only the token is kept. */
+  opensubsUser: string;
+  opensubsToken: string;
+  /** Fetch one from OpenSubtitles by itself when no addon had subtitles in your languages. */
+  opensubsAuto: boolean;
+  // Phone remote
+  /** Lets a phone on the same Wi-Fi control the player (scan the QR code). */
+  phoneRemote: boolean;
+  /** Secret in the phone remote's link, made the first time it's turned on. */
+  remoteKey: string;
+  // Surprise me
+  surprise: SurpriseFilters;
   // Network & updates
   requestTimeoutSec: number;
   checkUpdates: boolean;
@@ -190,11 +238,21 @@ export const DEFAULT_SETTINGS: Settings = {
   letterboxdUser: '',
   discord: false,
   discordAppId: '',
+  opensubsKey: '',
+  opensubsUser: '',
+  opensubsToken: '',
+  opensubsAuto: true,
+  phoneRemote: false,
+  remoteKey: '',
+  surprise: { ...DEFAULT_SURPRISE },
   requestTimeoutSec: 12,
   checkUpdates: true,
 };
 
-export const settings: Settings = $state(load('settings', DEFAULT_SETTINGS));
+const stored = load('settings', DEFAULT_SETTINGS);
+// Filters added in later versions get their defaults too.
+stored.surprise = { ...DEFAULT_SURPRISE, ...(stored.surprise ?? {}) };
+export const settings: Settings = $state(stored);
 
 $effect.root(() => {
   $effect(() => {

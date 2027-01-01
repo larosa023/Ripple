@@ -19,6 +19,11 @@
   import { toast } from '../stores/toast.svelte';
   import { epCode, prefetchNext, playNext, skipToNext, switchSource, upNext } from '../watch';
   import PlayerEpisodes from './PlayerEpisodes.svelte';
+  import CastMenu from './CastMenu.svelte';
+  import CastPanel from './CastPanel.svelte';
+  import OpenSubsSearch from './OpenSubsSearch.svelte';
+  import RemoteCard from './RemoteCard.svelte';
+  import { tvcast } from '../tvcast.svelte';
   import { canDownload, downloadOf, startDownload } from '../downloads.svelte';
   import type { Video } from '../stremio/types';
   import { goLive, neighbour, playChannel, zap, zapChannels } from '../iptv/play.svelte';
@@ -57,7 +62,7 @@
 
   let showUi = $state(true);
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
-  let menu: '' | 'tracks' | 'speed' | 'channels' | 'more' | 'episodes' = $state('');
+  let menu: '' | 'tracks' | 'speed' | 'channels' | 'more' | 'episodes' | 'cast' | 'remote' = $state('');
   let stats = $state(false);
   let hoverX = $state<number | null>(null);
   let scrubbing = $state(false);
@@ -839,7 +844,7 @@
 {#if playback.active}
   <div
     class="player"
-    class:hide={!showUi && !playback.mini}
+    class:hide={!showUi && !playback.mini && !tvcast.session}
     class:mini={playback.mini}
     role="application"
     aria-label="Video player"
@@ -883,6 +888,7 @@
     {:else}
     <!-- Clicks on the video toggle pause; double-click toggles fullscreen. -->
     <div class="surface" role="presentation" onclick={onSurfaceClick} ondblclick={onSurfaceDbl} onwheel={onWheel}></div>
+    {#if tvcast.session}<CastPanel />{/if}
 
     {#if volPill}
       <div class="volpill" aria-hidden="true"><Icon name={volIcon} size={18} /><div class="vbar"><i style:transform="scaleX({playback.muted ? 0 : Math.min(1, playback.volume / 130)})"></i></div><b>{playback.muted ? 'Muted' : `${Math.round(playback.volume)}%`}</b></div>
@@ -918,6 +924,12 @@
           <div class="ep"><span class="sechip">S{curVideo.season} · E{epNum(curVideo)}</span>{curVideo.title || curVideo.name || ''}</div>
         {:else if playback.subtitle}<div class="ep">{playback.subtitle}</div>{/if}
       </div>
+      {#if isTauri}
+        <div class="menu-wrap">
+          <button class="ctl" class:on={menu === 'cast' || !!tvcast.session} onclick={() => toggleMenu('cast')} title={tvcast.session ? `Casting to ${tvcast.session.device}` : 'Cast to TV'} aria-expanded={menu === 'cast'}><Icon name="cast" size={20} /></button>
+          {#if menu === 'cast'}<CastMenu onclose={() => (menu = '')} />{/if}
+        </div>
+      {/if}
       {#if isTauri}<button class="ctl pinbtn" class:on={settings.onTop} onclick={toggleOnTop} aria-pressed={settings.onTop} title={settings.onTop ? 'Always on top: on (T)' : 'Keep on top of other apps (T)'}><span class="pinicon"><Icon name="pin" size={19} fill={settings.onTop} /></span></button>{/if}
       {#if settings.miniPlayer}<button class="ctl" onclick={() => setMini(true)} title="Mini player (keep watching while you browse)"><Icon name="pip" size={20} /></button>{/if}
       <button class="ctl ext" onclick={openExternally} title="Open in external player"><Icon name="external" size={19} /></button>
@@ -1076,7 +1088,7 @@
       </div>
     {/if}
 
-    <footer class="bottom">
+    <footer class="bottom" class:casting={!!tvcast.session}>
       {#if live}
       <div class="livebar">
         <div class="track"><div class="fill" style:width="{liveProgress}%"></div></div>
@@ -1243,6 +1255,7 @@
                       </div>
                     {/each}
                   </div>
+                  {#if !live && !subQuery}<OpenSubsSearch />{/if}
                 </section>
               </div>
               {#if subRows.length}
@@ -1312,8 +1325,15 @@
               {/if}
               {#if isTauri}<button class="row" class:sel={settings.onTop} onclick={() => { menu = ''; toggleOnTop(); }}><Icon name="pin" size={17} /><span>Always on top</span><span class="key">T</span></button>{/if}
               <button class="row" class:sel={stats} onclick={() => { stats = !stats; menu = ''; }}><Icon name="info" size={17} /><span>Stats for nerds</span><span class="key">I</span></button>
+              {#if isTauri}<button class="row" class:sel={settings.phoneRemote} onclick={() => (menu = 'remote')}><Icon name="phone" size={17} /><span>Phone remote</span></button>{/if}
               <button class="row" onclick={() => { help = true; menu = ''; }}><Icon name="keyboard" size={17} /><span>Keyboard shortcuts</span><span class="key">?</span></button>
               <button class="row" onclick={() => { menu = ''; openStudio('player'); }}><Icon name="sliders" size={17} /><span>Player settings…</span></button>
+            </div>
+          {/if}
+          {#if menu === 'remote'}
+            <div class="pmenu more remote" role="dialog" aria-label="Phone remote">
+              <div class="phead"><Icon name="phone" size={15} /><span>Phone remote</span>{#if settings.phoneRemote}<button class="reset" onclick={() => (settings.phoneRemote = false)}>Turn off</button>{/if}</div>
+              <div class="rcwrap"><RemoteCard compact /></div>
             </div>
           {/if}
         </div>
@@ -1572,6 +1592,11 @@
   .pmenu.tracks.two { width: min(620px, calc(100vw - 40px)); }
   .pmenu.speed { width: 290px; }
   .pmenu.more { width: 290px; }
+  .pmenu.remote { width: 320px; }
+  .rcwrap { padding: 4px 8px 8px; }
+  footer.casting { display: none; }
+  .phead .reset { border: 0; border-radius: 6px; padding: 3px 8px; background: rgb(255 255 255 / 0.1); color: #fff; font: 600 11px var(--font); letter-spacing: 0; text-transform: none; cursor: pointer; }
+  .phead .reset:hover { background: rgb(255 255 255 / 0.18); }
 
   .phead {
     display: flex; align-items: center; gap: 8px; padding: 4px 8px 6px; min-height: 38px;
