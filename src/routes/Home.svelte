@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+  import { untrack } from 'svelte';
   import CatalogRow from '../lib/components/CatalogRow.svelte';
   import Hero from '../lib/components/Hero.svelte';
   import { dragScroll } from '../lib/actions/dragScroll';
@@ -64,7 +65,8 @@
   // rise in one after another. Coming back later shows them straight away.
   // Letterboxd watchlist row: read (or refreshed) when Home opens.
   $effect(() => {
-    if (settings.showWatchlist && settings.letterboxdUser.trim()) void refreshWatchlist();
+    // untrack: refreshing reads the watchlist's own state, which would re-run this on every change.
+    if (settings.showWatchlist && settings.letterboxdUser.trim()) untrack(() => void refreshWatchlist());
   });
   const watchlist = $derived((void lbWatchlist.ids, void lbWatchlist.films, watchlistItems(Math.max(10, settings.rowItemLimit || 30))));
 

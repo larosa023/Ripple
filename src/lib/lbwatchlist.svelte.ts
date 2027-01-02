@@ -85,8 +85,13 @@ function loadIds() {
   lbWatchlist.ids = load<Record<string, string>>('lbImdb', {});
 }
 
-/** Looks up IMDb ids for the first `want` unresolved films, a few at a time. */
-async function resolveIds(films: WatchFilm[], want: number) {
+/** Looks up IMDb ids for the first `want` unresolved films, a few at a time. One run at a time. */
+let resolving: Promise<void> | null = null;
+function resolveIds(films: WatchFilm[], want: number): Promise<void> {
+  resolving ??= runResolve(films, want).finally(() => (resolving = null));
+  return resolving;
+}
+async function runResolve(films: WatchFilm[], want: number) {
   loadIds();
   const todo = films.filter((f) => !(f.slug in lbWatchlist.ids)).slice(0, want);
   let i = 0;
@@ -101,6 +106,8 @@ async function resolveIds(films: WatchFilm[], want: number) {
   save('lbImdb', $state.snapshot(lbWatchlist.ids));
 }
 
+let shownAt = 0;
+
 /** Reads the watchlist (using the saved copy if it's recent, unless `force`). */
 export async function refreshWatchlist(force = false) {
   const u = user();
@@ -111,13 +118,18 @@ export async function refreshWatchlist(force = false) {
   }
   const saved = load<Saved | null>('lbWatchlist', null);
   if (saved && saved.user.toLowerCase() === u.toLowerCase()) {
-    lbWatchlist.films = saved.films;
-    lbWatchlist.total = saved.total;
+    // Only swap the list in when it's a different save, so the row on screen isn't rebuilt.
+    if (shownAt !== saved.at) {
+      shownAt = saved.at;
+      lbWatchlist.films = saved.films;
+      lbWatchlist.total = saved.total;
+    }
     if (!force && Date.now() - saved.at < FRESH_MS) {
       void resolveIds(saved.films, 40);
       return;
     }
   } else {
+    shownAt = 0;
     lbWatchlist.films = [];
     lbWatchlist.total = null;
   }
@@ -141,9 +153,11 @@ export async function refreshWatchlist(force = false) {
       if (!page.next || !page.films.length) break;
     }
     if (!films.length && total !== 0) throw new Error('empty');
+    const at = Date.now();
+    shownAt = at;
     lbWatchlist.films = films;
     lbWatchlist.total = total ?? films.length;
-    save('lbWatchlist', { user: u, at: Date.now(), films, total: lbWatchlist.total } satisfies Saved);
+    save('lbWatchlist', { user: u, at, films, total: lbWatchlist.total } satisfies Saved);
     await resolveIds(films, 40);
   } catch {
     lbWatchlist.error = "Couldn't read that Letterboxd watchlist. Check the username, and that the watchlist is public.";
@@ -158,6 +172,9 @@ export function watchlistItems(limit = 30): MetaPreview[] {
   const out: MetaPreview[] = [];
   const shown = new Set<string>();
   for (const f of lbWatchlist.films) {
+    // Stop at the first film still being looked up, so cards only ever get added at the end of the
+    // row and nothing already on screen shifts along.
+    if (!(f.slug in lbWatchlist.ids)) break;
     const id = lbWatchlist.ids[f.slug];
     if (!id || watched.has(id) || shown.has(id)) continue;
     shown.add(id);

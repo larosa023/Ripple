@@ -25,9 +25,11 @@ export const surprise: {
   /** Posters for the spinning reel while it picks. */
   reel: MetaPreview[];
   error: string;
-  /** How many titles pass the quick filters (before details are checked). */
+  /** How many titles pass the filters. */
   pool: number | null;
-} = $state({ open: false, rolling: false, pick: null, reel: [], error: '', pool: null });
+  /** True once `pool` was counted against full details (library), not just previews. */
+  poolExact: boolean;
+} = $state({ open: false, rolling: false, pick: null, reel: [], error: '', pool: null, poolExact: false });
 
 /** Catalogs Surprise me can pick from (movies and shows). */
 export function surpriseCatalogs() {
@@ -54,6 +56,14 @@ function minutesOf(m: MetaDetail): number {
   if (h || min) return (h ? Number(h[1]) * 60 : 0) + (min ? Number(min[1]) : 0);
   return Number.parseInt(r, 10) || 0;
 }
+/** Genres from any of the shapes addons use: `genres`, the older `genre`, or Genre links. */
+function genresOf(m: MetaPreview): string[] {
+  const x = m as MetaPreview & { genre?: unknown; links?: { name: string; category: string }[] };
+  const out = [...(m.genres ?? [])];
+  if (Array.isArray(x.genre)) out.push(...x.genre.filter((g): g is string => typeof g === 'string'));
+  for (const l of x.links ?? []) if (/genre/i.test(l.category ?? '') && l.name) out.push(l.name);
+  return out;
+}
 const sameGenre = (a: string, b: string) => a.toLowerCase().replace(/[^a-z]/g, '') === b.toLowerCase().replace(/[^a-z]/g, '');
 
 /** Filters that previews can be checked against (details fill in the rest). */
@@ -65,7 +75,8 @@ function quickOk(m: MetaPreview, f: SurpriseFilters): boolean {
   if (y && f.yearTo && y > f.yearTo) return false;
   const r = ratingOf(m);
   if (r && f.minRating && r < f.minRating) return false;
-  if (f.genre && m.genres?.length && !m.genres.some((g) => sameGenre(g, f.genre))) return false;
+  const genres = genresOf(m);
+  if (f.genre && genres.length && !genres.some((g) => sameGenre(g, f.genre))) return false;
   if (f.unwatched && m.type === 'movie' && isWatched(m.id)) return false;
   return true;
 }
@@ -79,7 +90,7 @@ function fullOk(m: MetaDetail, f: SurpriseFilters): boolean {
   const y = yearOf(m);
   if ((f.yearFrom || f.yearTo) && !y) return false;
   if (f.minRating && ratingOf(m) < f.minRating) return false;
-  if (f.genre && !(m.genres ?? []).some((g) => sameGenre(g, f.genre))) return false;
+  if (f.genre && !genresOf(m).some((g) => sameGenre(g, f.genre))) return false;
   if (f.maxRuntime && m.type === 'movie') {
     const mins = minutesOf(m);
     if (mins && mins > f.maxRuntime) return false;
@@ -127,16 +138,51 @@ async function candidates(f: SurpriseFilters): Promise<MetaPreview[]> {
   return lists.flat().filter((m) => !seen.has(m.id) && !!seen.add(m.id));
 }
 
-/** How many titles pass the quick filters, for the count under the button. */
+/** Does this title really fit, once its full details are loaded? */
+async function fits(m: MetaPreview, f: SurpriseFilters, addonsNow = enabledAddons()): Promise<SurprisePick | null> {
+  const meta = await getMeta(addonsNow, m.type, m.id).catch(() => null);
+  if (!meta || !fullOk({ ...m, ...meta, type: meta.type || m.type }, f)) return null;
+  if (meta.type === 'series' || m.type === 'series') {
+    const ep = episodeFor(meta, f);
+    return ep === undefined ? null : { meta, episode: ep };
+  }
+  return { meta, episode: null };
+}
+
+/** Filters that previews alone can't settle. */
+const needsDetails = (f: SurpriseFilters) => !!(f.genre || f.maxRuntime || f.yearFrom || f.yearTo || f.minRating || (f.unwatched && f.type !== 'movie'));
+
+let countToken = 0;
+/**
+ * How many titles fit, for the count under the button. Your library is small, so its titles are
+ * checked against their full details and the count matches what a roll can actually pick.
+ */
 export async function countPool(): Promise<void> {
-  const f = settings.surprise;
+  const f = $state.snapshot(settings.surprise) as SurpriseFilters;
+  const token = ++countToken;
   try {
-    const list = await candidates(f);
-    if (f === settings.surprise) surprise.pool = list.filter((m) => quickOk(m, f)).length;
+    const list = (await candidates(f)).filter((m) => quickOk(m, f));
+    if (token !== countToken) return;
+    surprise.pool = list.length;
+    surprise.poolExact = !needsDetails(f);
+    if (f.source !== 'library' || surprise.poolExact) return;
+    const addonsNow = enabledAddons();
+    const sample = list.slice(0, LIBRARY_CHECK);
+    let n = 0;
+    let i = 0;
+    const worker = async () => {
+      while (i < sample.length && token === countToken) if (await fits(sample[i++], f, addonsNow)) n++;
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (token !== countToken) return;
+    surprise.pool = n + (list.length - sample.length);
+    surprise.poolExact = list.length <= LIBRARY_CHECK;
   } catch {
-    surprise.pool = null;
+    if (token === countToken) surprise.pool = null;
   }
 }
+/** How many library titles are checked in full (everything, for any normal library). */
+const LIBRARY_CHECK = 150;
 
 let rollToken = 0;
 
@@ -151,26 +197,29 @@ export async function roll(play = settings.surprise.autoplay): Promise<SurpriseP
   try {
     const list = await candidates(f);
     const pool = shuffle(list.filter((m) => quickOk(m, f) && m.id !== lastPick));
-    surprise.pool = pool.length + (list.some((m) => m.id === lastPick) ? 1 : 0);
+    if (surprise.pool == null) surprise.pool = pool.length + (list.some((m) => m.id === lastPick) ? 1 : 0);
     surprise.reel = shuffle(list.filter((m) => m.poster)).slice(0, 14);
-    if (!pool.length) {
+    if (!pool.length && !list.some((m) => m.id === lastPick && quickOk(m, f))) {
       surprise.error = list.length ? 'Nothing fits those filters. Try loosening one.' : f.source === 'library' ? 'Your library is empty. Save some titles, or pick a catalog as the source.' : 'That catalog came back empty.';
       return null;
     }
     const addonsNow = enabledAddons();
     let found: SurprisePick | null = null;
-    for (const m of pool.slice(0, 14)) {
+    // The library is small, so every title gets a look; catalogs are big, so a handful is plenty.
+    let tries = pool.slice(0, f.source === 'library' ? LIBRARY_CHECK : 14);
+    for (const m of tries) {
       if (token !== rollToken) return null;
-      const meta = await getMeta(addonsNow, m.type, m.id).catch(() => null);
-      if (!meta || !fullOk({ ...m, ...meta, type: meta.type || m.type }, f)) continue;
-      if (meta.type === 'series' || m.type === 'series') {
-        const ep = episodeFor(meta, f);
-        if (ep === undefined) continue;
-        found = { meta, episode: ep };
-      } else found = { meta, episode: null };
-      break;
+      found = await fits(m, f, addonsNow);
+      if (found) break;
+    }
+    // The only title that fits is the one picked last time: pick it again rather than say nothing fits.
+    if (!found && lastPick) {
+      const last = list.find((m) => m.id === lastPick && quickOk(m, f));
+      if (last) found = await fits(last, f, addonsNow);
     }
     if (!found) {
+      surprise.pool = 0;
+      surprise.poolExact = true;
       surprise.error = 'Nothing fits those filters. Try loosening one.';
       return null;
     }

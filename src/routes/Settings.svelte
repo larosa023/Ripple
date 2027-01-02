@@ -227,6 +227,15 @@
     const t = setTimeout(() => void refreshWatchlist(), 900);
     return () => clearTimeout(t);
   });
+
+  // Each category starts at its top. The page used to keep the last one's scroll position, so
+  // switching from far down Integrations landed you halfway down Playback.
+  function openSection(id: Section) {
+    if (id === section) return void document.querySelector('.view .page')?.scrollTo({ top: 0, behavior: 'smooth' });
+    // After the router has remembered this category's position (so Back still returns to it).
+    window.addEventListener('hashchange', () => requestAnimationFrame(() => document.querySelector('.view .page')?.scrollTo({ top: 0 })), { once: true });
+    go('settings', [], { tab: id });
+  }
 </script>
 
 <div class="page settings">
@@ -235,7 +244,7 @@
       <h1 class="page-title">Settings</h1>
       <nav>
         {#each SECTIONS as s (s.id)}
-          <button class="cat" class:on={section === s.id} onclick={() => go('settings', [], { tab: s.id })}>
+          <button class="cat" class:on={section === s.id} onclick={() => openSection(s.id)}>
             <Icon name={s.icon} size={18} />{s.label}
             {#if s.id === 'about' && updater.status === 'available'}<span class="badge"></span>{/if}
           </button>

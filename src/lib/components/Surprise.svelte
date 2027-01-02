@@ -189,7 +189,7 @@
             {#if surprise.error}
               <p class="err">{surprise.error}</p>
             {:else}
-              <p class="hint">{surprise.pool == null ? 'Set the filters, then roll.' : surprise.pool === 0 ? 'Nothing fits those filters yet.' : `${surprise.pool} title${surprise.pool === 1 ? '' : 's'} to pick from${f.genre || f.maxRuntime || (f.unwatched && f.type !== 'movie') ? ' (some may not fit once details load)' : ''}`}</p>
+              <p class="hint">{surprise.pool == null ? 'Set the filters, then roll.' : surprise.pool === 0 ? 'Nothing fits those filters yet.' : `${surprise.pool} title${surprise.pool === 1 ? '' : 's'} to pick from${surprise.poolExact ? '' : ' (some may not fit once details load)'}`}</p>
             {/if}
             <button class="btn primary big" onclick={go_} disabled={surprise.pool === 0}><Icon name="shuffle" size={16} />Surprise me</button>
           </div>
