@@ -161,6 +161,7 @@ input[type='checkbox']:checked::after { transform: rotate(-45deg) translate(1px,
   color: var(--text-2); font-weight: 600; font-size: 13px;
 }
 .seg button.on { background: var(--accent); color: var(--on-accent); }
+.seg button:disabled { opacity: 0.35; cursor: not-allowed; }
 /* "Sliding tab pill" (animation hub, see actions/pill.ts): the highlight glides between choices. */
 .pilled { position: relative; }
 .pilled > button { position: relative; z-index: 1; transition: color 0.25s; }

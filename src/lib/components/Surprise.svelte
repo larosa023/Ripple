@@ -42,6 +42,11 @@
     clearTimeout(countTimer);
     countTimer = setTimeout(() => void countPool(), 250);
   });
+  // A catalog is all movies or all shows: picking the other type could only ever find nothing.
+  const srcType = $derived(f.source === 'library' ? '' : (catalogs.find((b) => b.key === f.source)?.catalog.type ?? ''));
+  $effect(() => {
+    if (srcType && f.type && f.type !== srcType) f.type = '';
+  });
   // Genres differ between catalogs: drop one the new source doesn't know.
   $effect(() => {
     if (f.genre && !genres.some((g) => g === f.genre)) f.genre = '';
@@ -100,7 +105,7 @@
           <span>Type</span>
           <div class="seg" use:pill>
             {#each [['', 'Both'], ['movie', 'Movies'], ['series', 'Shows']] as [v, l] (v)}
-              <button class:on={f.type === v} onclick={() => (f.type = v)}>{l}</button>
+              <button class:on={f.type === v} disabled={!!srcType && !!v && v !== srcType} title={srcType && v && v !== srcType ? `This list only has ${srcType === 'movie' ? 'movies' : 'shows'}` : undefined} onclick={() => (f.type = v)}>{l}</button>
             {/each}
           </div>
         </div>
@@ -197,6 +202,7 @@
                 <button class="btn sm ghost" onclick={() => (f.unwatched = false)}>Include watched</button>
               {:else}
                 <p class="hint">{surprise.pool == null ? 'Set the filters, then roll.' : surprise.pool === 0 ? 'Nothing fits those filters. Try loosening one.' : `${surprise.pool} title${surprise.pool === 1 ? '' : 's'} to pick from${surprise.poolExact ? '' : ' (some may not fit once details load)'}`}</p>
+                {#if surprise.pool === 0}<button class="btn sm ghost" onclick={() => Object.assign(f, { ...DEFAULT_SURPRISE, source: f.source })}>Clear filters</button>{/if}
               {/if}
             {/if}
             <button class="btn primary big" onclick={go_} disabled={surprise.pool === 0}><Icon name="shuffle" size={16} />Surprise me</button>
