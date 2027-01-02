@@ -29,7 +29,11 @@ export const surprise: {
   pool: number | null;
   /** True once `pool` was counted against full details (library), not just previews. */
   poolExact: boolean;
-} = $state({ open: false, rolling: false, pick: null, reel: [], error: '', pool: null, poolExact: false });
+  /** Library only: how many titles fit each genre (with the other filters applied). */
+  genreCounts: Record<string, number> | null;
+  /** Why nothing fits, when it's down to one filter: 'genre' or 'unwatched'. */
+  blocker: '' | 'genre' | 'unwatched';
+} = $state({ open: false, rolling: false, pick: null, reel: [], error: '', pool: null, poolExact: false, genreCounts: null, blocker: '' });
 
 /** Catalogs Surprise me can pick from (movies and shows). */
 export function surpriseCatalogs() {
@@ -38,7 +42,13 @@ export function surpriseCatalogs() {
 
 /** Genres the chosen source can filter by. */
 export function sourceGenres(f: SurpriseFilters): string[] {
-  if (f.source === 'library') return GENRES;
+  if (f.source === 'library') {
+    // Only the genres your library actually has, once they're known (plus the one picked now).
+    const c = surprise.genreCounts;
+    if (!c) return GENRES;
+    const have = Object.keys(c).filter((g) => c[g] > 0).sort((a, b) => a.localeCompare(b));
+    return f.genre && !have.some((g) => sameGenre(g, f.genre)) ? [f.genre, ...have] : have;
+  }
   const c = surpriseCatalogs().find((b) => b.key === f.source);
   const g = c ? catalogExtras(c.catalog).find((e) => e.name === 'genre') : undefined;
   return g?.options?.length ? g.options : GENRES;
@@ -155,28 +165,63 @@ const needsDetails = (f: SurpriseFilters) => !!(f.genre || f.maxRuntime || f.yea
 let countToken = 0;
 /**
  * How many titles fit, for the count under the button. Your library is small, so its titles are
- * checked against their full details and the count matches what a roll can actually pick.
+ * checked against their full details: the count matches what a roll can actually pick, the genre
+ * list shows only genres you have, and when nothing fits it can say which filter is the reason.
  */
 export async function countPool(): Promise<void> {
   const f = $state.snapshot(settings.surprise) as SurpriseFilters;
   const token = ++countToken;
   try {
-    const list = (await candidates(f)).filter((m) => quickOk(m, f));
+    const all = await candidates(f);
+    const list = all.filter((m) => quickOk(m, f));
     if (token !== countToken) return;
     surprise.pool = list.length;
     surprise.poolExact = !needsDetails(f);
-    if (f.source !== 'library' || surprise.poolExact) return;
+    surprise.blocker = '';
+    if (f.source !== 'library') {
+      surprise.genreCounts = null;
+      return;
+    }
+    // Check everything the other filters could let through, so genres can be counted too.
+    const noGenre = { ...f, genre: '' };
+    const noUnwatched = { ...f, unwatched: false };
+    const wide = all.filter((m) => quickOk(m, noGenre) || quickOk(m, noUnwatched)).slice(0, LIBRARY_CHECK);
     const addonsNow = enabledAddons();
-    const sample = list.slice(0, LIBRARY_CHECK);
+    const counts: Record<string, number> = {};
     let n = 0;
+    let unknown = 0;
+    let withoutGenre = 0;
+    let withoutUnwatched = 0;
     let i = 0;
     const worker = async () => {
-      while (i < sample.length && token === countToken) if (await fits(sample[i++], f, addonsNow)) n++;
+      while (i < wide.length && token === countToken) {
+        const m = wide[i++];
+        const meta = await getMeta(addonsNow, m.type, m.id).catch(() => null);
+        if (!meta) {
+          // Couldn't load its details: count it if the preview fits, rather than hide it.
+          if (quickOk(m, f)) unknown++;
+          continue;
+        }
+        const full = { ...m, ...meta, type: meta.type || m.type };
+        const ok = (g: SurpriseFilters) => fullOk(full, g) && (full.type !== 'series' || episodeFor(meta, g) !== undefined);
+        if (ok(noGenre)) {
+          withoutGenre++;
+          const seen = new Set<string>();
+          for (const g of genresOf(full)) {
+            const name = GENRES.find((x) => sameGenre(x, g)) ?? g;
+            if (!seen.has(name)) seen.add(name) && (counts[name] = (counts[name] ?? 0) + 1);
+          }
+        }
+        if (ok(f)) n++;
+        else if (f.unwatched && ok(noUnwatched)) withoutUnwatched++;
+      }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
     if (token !== countToken) return;
-    surprise.pool = n + (list.length - sample.length);
-    surprise.poolExact = list.length <= LIBRARY_CHECK;
+    surprise.genreCounts = counts;
+    surprise.pool = n + unknown;
+    surprise.poolExact = !unknown;
+    if (!surprise.pool) surprise.blocker = withoutUnwatched ? 'unwatched' : f.genre && withoutGenre ? 'genre' : '';
   } catch {
     if (token === countToken) surprise.pool = null;
   }
