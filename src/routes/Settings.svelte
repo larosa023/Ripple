@@ -20,6 +20,7 @@
   import { openStudio } from '../lib/stores/ui.svelte';
   import { checkForUpdate, installUpdate, updater } from '../lib/stores/updater.svelte';
   import { exportCsv, importDiary, profileUrl } from '../lib/letterboxd';
+  import { lbWatchlist, refreshWatchlist } from '../lib/lbwatchlist.svelte';
   import { sendDiscord } from '../lib/discord.svelte';
   import { shows } from '../lib/stores/shows.svelte';
   import RemoteCard from '../lib/components/RemoteCard.svelte';
@@ -219,6 +220,13 @@
     await checkForUpdate();
     if (updater.status === 'none') toast("You're on the latest version", 'success');
   }
+  // Check the Letterboxd watchlist once you stop typing a username, so problems show up here.
+  $effect(() => {
+    const u = settings.letterboxdUser.trim();
+    if (!u || !settings.showWatchlist) return;
+    const t = setTimeout(() => void refreshWatchlist(), 900);
+    return () => clearTimeout(t);
+  });
 </script>
 
 <div class="page settings">
@@ -605,6 +613,15 @@
                 {/if}
               </div>
             </SettingRow>
+            <SettingRow title="Watchlist on Home" description="A Home row of films from your public Letterboxd watchlist, minus ones you've already watched. Read-only, and refreshed every few hours.">
+              <div class="wlrow">
+                {#if lbWatchlist.loading}<span class="faint small"><Spinner size={12} color="currentColor" /> Reading…</span>
+                {:else if lbWatchlist.error && settings.letterboxdUser.trim()}<span class="small err">{lbWatchlist.error}</span>
+                {:else if lbWatchlist.films.length}<span class="faint small">{lbWatchlist.total ?? lbWatchlist.films.length} films</span>{/if}
+                {#if settings.letterboxdUser.trim()}<button class="btn sm ghost" disabled={lbWatchlist.loading} onclick={() => refreshWatchlist(true)}>Refresh</button>{/if}
+                <Switch bind:checked={settings.showWatchlist} label="Show your Letterboxd watchlist on Home" />
+              </div>
+            </SettingRow>
             <SettingRow title="Export to Letterboxd" description="A CSV of the movies you've watched in Ripple. Upload it at letterboxd.com/import.">
               <button class="btn sm" onclick={lbExport}><Icon name="download" size={14} />Export CSV</button>
             </SettingRow>
@@ -843,4 +860,6 @@
     .side { position: static; }
     .side nav { flex-direction: row; flex-wrap: wrap; }
   }
+  .wlrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .wlrow .err { color: var(--danger, #ff6b6b); max-width: 34ch; }
 </style>

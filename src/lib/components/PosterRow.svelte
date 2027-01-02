@@ -6,7 +6,12 @@
   import { look } from '../theme/look.svelte';
   import type { MetaPreview } from '../stremio/types';
 
-  let { title, items, subtitles }: { title: string; items: MetaPreview[]; subtitles?: string[] } = $props();
+  let {
+    title,
+    items,
+    subtitles,
+    link,
+  }: { title: string; items: MetaPreview[]; subtitles?: string[]; link?: { label: string; run: () => void } } = $props();
   let scroller: HTMLDivElement | undefined = $state();
 
   function scroll(dir: 1 | -1) {
@@ -19,6 +24,7 @@
     <header>
       <h2>{title}</h2>
       <div class="nav">
+        {#if link}<button class="more" onclick={link.run}>{link.label}</button>{/if}
         <button class="icon-btn" onclick={() => scroll(-1)} aria-label="Scroll left"><Icon name="chevronLeft" /></button>
         <button class="icon-btn" onclick={() => scroll(1)} aria-label="Scroll right"><Icon name="chevronRight" /></button>
       </div>
@@ -35,5 +41,7 @@
   .prow { margin-bottom: 26px; }
   header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
   h2 { font-family: var(--font-display); font-size: 19px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
-  .nav { display: flex; gap: 2px; }
+  .nav { display: flex; gap: 2px; align-items: center; }
+  .more { border: 0; background: none; color: var(--text-2); font: 600 13px var(--font); padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+  .more:hover { color: var(--text); background: var(--bg-3); }
 </style>

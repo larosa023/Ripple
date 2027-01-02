@@ -385,6 +385,8 @@
       <h3>Rows for you</h3>
       <div class="toggle"><span>Up next</span><Switch bind:checked={settings.showUpNext} label="Show Up next row" /></div>
       <div class="toggle"><span>Because you watched…</span><Switch bind:checked={settings.showForYou} label="Show Because you watched rows" /></div>
+      <div class="toggle"><span>Letterboxd watchlist</span><Switch bind:checked={settings.showWatchlist} label="Show your Letterboxd watchlist row" /></div>
+      {#if settings.showWatchlist && !settings.letterboxdUser.trim()}<p class="faint small">Add your Letterboxd username in Settings → Integrations.</p>{/if}
       {#if settings.showForYou && !settings.tmdbKey.trim()}<p class="faint small">Needs a TMDB key (Settings → Integrations).</p>{/if}
 
       <h3>Continue watching</h3>

@@ -17,6 +17,8 @@
   import { look } from '../lib/theme/look.svelte';
   import UpNextRow from '../lib/components/UpNextRow.svelte';
   import PosterRow from '../lib/components/PosterRow.svelte';
+  import { lbWatchlist, refreshWatchlist, watchlistItems, watchlistUrl } from '../lib/lbwatchlist.svelte';
+  import { openExternal } from '../lib/player';
   import { becauseYouWatched, refreshUpNext, upNext, type ForYouRow } from '../lib/upnext.svelte';
   import { playback } from '../lib/stores/playback.svelte';
 
@@ -60,6 +62,12 @@
   );
   // "Rows build themselves" (animation hub): the first time Home opens in a session, its rows
   // rise in one after another. Coming back later shows them straight away.
+  // Letterboxd watchlist row: read (or refreshed) when Home opens.
+  $effect(() => {
+    if (settings.showWatchlist && settings.letterboxdUser.trim()) void refreshWatchlist();
+  });
+  const watchlist = $derived((void lbWatchlist.ids, void lbWatchlist.films, watchlistItems(Math.max(10, settings.rowItemLimit || 30))));
+
   const firstVisit = !homeBuilt.done;
   homeBuilt.done = true;
 </script>
@@ -92,6 +100,10 @@
   {/if}
 
   {#if settings.showUpNext}<UpNextRow items={upNext.items} />{/if}
+
+  {#if settings.showWatchlist && settings.letterboxdUser.trim()}
+    <PosterRow title="From your Letterboxd watchlist" items={watchlist} link={{ label: 'Open on Letterboxd', run: () => openExternal(watchlistUrl()) }} />
+  {/if}
 
   {#each rows as row, i (row.key)}
     <CatalogRow addon={row.addon} catalog={row.catalog} title={row.title} display={row.display} />

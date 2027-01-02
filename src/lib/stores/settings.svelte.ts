@@ -110,6 +110,8 @@ export interface Settings {
   showUpNext: boolean;
   /** Home: "Because you watched…" recommendation rows (needs a TMDB key). */
   showForYou: boolean;
+  /** A Home row from your public Letterboxd watchlist. */
+  showWatchlist: boolean;
   /** Keep this many upcoming episodes of shows you're watching downloaded (0 = off). */
   autoDownloadNext: number;
   /** OMDb key for Rotten Tomatoes and Metacritic scores. */
@@ -213,6 +215,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoSwitch: true,
   showUpNext: true,
   showForYou: true,
+  showWatchlist: true,
   autoDownloadNext: 0,
   omdbKey: '',
   heroTrailers: false,
